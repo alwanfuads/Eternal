@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "page": "node tools/page.ts",
+    "site": "node tools/site.ts",
     "bake": "node tools/bake.ts",
     "textures": "node tools/textures.ts",
     "valley": "node tools/valley.ts",

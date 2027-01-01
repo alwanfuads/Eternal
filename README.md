@@ -49,19 +49,25 @@ Akun dan pertemuan pemain memakai proyek Supabase `eternal-realms`. Seluruh skem
 
 Untuk memakai proyek lain: jalankan migrasi itu di sana, lalu ganti alamat dan *publishable key* di `src/core/realm.ts`. Jangan pernah menaruh *service role key* di kode client.
 
-## Android
+## Halaman web, APK, dan patch
 
-`android/` membungkus `dist/` dalam WebView dan berjalan tanpa internet.
+Alamat publik `https://alwanfuads.github.io/Eternal/` hanya berisi halaman promo (`site/`), APK, dan patch. Game-nya dimainkan di APK.
+
+- **APK** (`site/download/eternal-realms.apk`, sekitar 0,2 MB) hanya kerangka: layar pembuka dan pemeriksa patch (`android/`). Isi game tidak ada di dalamnya.
+- **Patch**: `npm run build && npm run site` membuat `dist-site/`. `patch/release.txt` mendaftar setiap file beserta hash SHA-256; `patch/files/` menyimpan isinya.
+- **Setiap aplikasi dibuka**: APK membandingkan daftar itu dengan yang ada di HP, mengunduh yang berbeda saja, memeriksa hash-nya, lalu menjalankan game dari penyimpanan HP. Tanpa internet, versi yang sudah terpasang tetap jalan. Kembali dari latar belakang setelah 15 menit juga memicu pemeriksaan.
+
+**Merilis update** cukup dengan menggabungkan perubahan ke `main`: workflow `pages.yml` menguji, membangun, dan menerbitkan halaman beserta patch baru. Nomor versinya `0.2.<nomor workflow>`.
+
+APK perlu dibangun ulang hanya bila isi `android/` berubah. Android mewajibkan kunci tanda tangan yang **sama**; kunci itu tidak ada di repositori ini dan disimpan pemilik.
 
 ```sh
-npm run build && cd android && ./gradlew assembleRelease
+cd android
+ANDROID_HOME=... ANDROID_KEYSTORE=/path/eternal-realms.jks ANDROID_KEYSTORE_PASSWORD=... ANDROID_KEY_ALIAS=eternal ./gradlew assembleRelease
+cp app/build/outputs/apk/release/app-release.apk ../site/download/eternal-realms.apk
 ```
 
-Workflow `.github/workflows/build.yml` menguji dan membangun web. APK uji hanya dibuat bila workflow itu dijalankan manual (Actions > Build and test > Run workflow). Tanpa `ANDROID_KEYSTORE`, APK ditandatangani dengan kunci debug.
-
-## GitHub Pages
-
-`.github/workflows/pages.yml` menerbitkan game ke `https://alwanfuads.github.io/Eternal/` setiap ada perubahan di `main`. Sekali saja, pilih **Settings > Pages > Source: GitHub Actions**. Akun dan pertemuan pemain langsung bekerja; server otoritatif tetap butuh alamat `wss://` sendiri.
+Bila game baru membutuhkan kerangka baru, naikkan `versionCode` (`android/app/build.gradle`) dan `SHELL` (`tools/site.ts`) bersama-sama; pemain lalu diminta memasang APK baru sekali.
 
 ## Dokumen
 

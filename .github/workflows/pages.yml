@@ -1,5 +1,5 @@
 name: GitHub Pages
-# Publishes the web build. Needs Settings > Pages > Source: GitHub Actions, once.
+# Publishes the page for players, the app and the patch the app fetches (npm run site). Needs Settings > Pages > Source: GitHub Actions, once.
 on:
   push:
     branches: [main]
@@ -20,8 +20,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run site
       - uses: actions/upload-pages-artifact@v3
-        with: { path: dist }
+        with: { path: dist-site }
   deploy:
     needs: build
     runs-on: ubuntu-latest

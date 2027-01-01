@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Eternal Realms</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0c1413;color:#fdf3dc;font:14px/1.5 Roboto,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+.shot{position:fixed;inset:-5%;background:url(loading.webp) 50% 40%/cover;animation:drift 34s ease-in-out infinite alternate}.shade{position:fixed;inset:0;background:linear-gradient(rgba(6,11,12,.55),rgba(6,11,12,.1) 40%,rgba(6,11,12,.9) 92%)}
+h1{position:fixed;inset:30% 0 auto;text-align:center;font:600 clamp(34px,13vmin,92px)/1.05 Georgia,"Noto Serif",serif;letter-spacing:.03em;text-shadow:0 3px 24px rgba(0,0,0,.6)}h1 b{display:inline-block;font-weight:inherit;animation:letter 1.2s calc(var(--i)*.055s) both cubic-bezier(.16,.8,.24,1)}
+main{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 30px);width:min(620px,84vw);margin:auto}
+.bar{height:4px;border-radius:2px;background:rgba(253,243,220,.18);overflow:hidden}.bar i{display:block;height:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,#8fe0c8,#f6d796 70%,#fffbe8);transition:transform .25s}.bar.wait i{width:36%;transform:none;animation:sweep 1.5s ease-in-out infinite}
+.line{display:flex;justify-content:space-between;gap:16px;margin-top:9px;text-shadow:0 1px 4px #000}#detail{font-variant-numeric:tabular-nums;color:#e0d5bb}
+#ask{text-align:center}#ask h2{font-size:18px}#ask p{margin:4px 0 14px;color:#e6dcc4}#ask a{display:inline-flex;align-items:center;min-height:50px;padding:0 34px;border-radius:12px;font-size:16px;font-weight:700;text-decoration:none;color:#2c1a05;background:linear-gradient(#ffe5a6,#e0a244)}[hidden]{display:none!important}
+@keyframes drift{from{transform:scale(1.02) translate(-1.6%,.8%)}to{transform:scale(1.13) translate(1.8%,-1.6%)}}@keyframes letter{from{opacity:0;transform:translateY(.5em) scale(1.3)}}@keyframes sweep{from{transform:translateX(-110%)}to{transform:translateX(290%)}}
+</style></head><body><div class="shot"></div><div class="shade"></div><h1 aria-label="Eternal Realms"></h1>
+<main><div id="run"><div class="bar wait"><i></i></div><div class="line"><span id="status" role="status">Starting</span><span id="detail"></span></div></div><div id="ask" role="alert" hidden><h2></h2><p></p><a href="retry">Try Again</a></div></main>
+<script>
+const $ = (q) => document.querySelector(q); [...'Eternal Realms'].forEach((c, i) => { const b = document.createElement('b'); b.style.setProperty('--i', i); b.textContent = c === ' ' ? '\u00a0' : c; $('h1').append(b); });
+window.launcher = {
+  progress(status, detail, f) { $('#run').hidden = false; $('#ask').hidden = true; $('#status').textContent = status; $('#detail').textContent = detail; const wait = f < 0; $('.bar').classList.toggle('wait', wait); $('.bar i').style.transform = wait ? '' : `scaleX(${f})`; },
+  ask(title, text, action) { $('#run').hidden = true; $('#ask').hidden = false; $('#ask h2').textContent = title; $('#ask p').textContent = text; const a = $('#ask a'); a.href = action; a.textContent = action === 'get' ? 'Get the New App' : 'Try Again'; },
+};
+</script></body></html>

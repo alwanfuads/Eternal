@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' version '8.13.0' }
 
-def keystore = System.getenv('ANDROID_KEYSTORE')
+def keystore = System.getenv('ANDROID_KEYSTORE'), site = 'https://alwanfuads.github.io/Eternal/'
 
 android {
     namespace 'io.github.alwanfuads.eternalrealms'
@@ -9,12 +9,14 @@ android {
         applicationId 'io.github.alwanfuads.eternalrealms'
         minSdk 26
         targetSdk 35
-        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
-        versionName "0.1.$versionCode"
+        // the shell only: the game itself arrives as a patch. Raise it together with SHELL in tools/site.ts when the shell must be installed anew
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'SITE_URL', "\"$site\""
+        buildConfigField 'String', 'PATCH_URL', "\"${site}patch/\""
     }
-    // the web build is the app
-    sourceSets.main.assets.srcDirs = ['../../dist']
-    androidResources { noCompress 'glb', 'webp', 'ktx2', 'bin', 'wasm' }
+    buildFeatures { buildConfig true }
+    androidResources { noCompress 'webp' }
     signingConfigs {
         if (keystore) release {
             storeFile file(keystore)
@@ -25,4 +27,5 @@ android {
     }
     buildTypes { release { signingConfig keystore ? signingConfigs.release : signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    dependenciesInfo { includeInApk false }
 }
