@@ -6,40 +6,53 @@
 <meta name="description" content="Explore a seamless 16 × 16 km xianxia world on Android. Free download, automatic updates.">
 <meta name="theme-color" content="#14211f"><link rel="icon" href="img/icon-192.png">
 <meta property="og:title" content="Eternal Realms"><meta property="og:description" content="A seamless 16 × 16 km xianxia world for Android."><meta property="og:image" content="https://alwanfuads.github.io/Eternal/img/share.jpg"><meta property="og:type" content="website">
-<link rel="preload" href="fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="img/valley.webp" as="image">
+<link rel="preload" href="fonts/marcellus.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="img/far.webp" as="image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="hero">
-  <div class="sky" aria-hidden="true"></div>
+  <div class="layers" aria-hidden="true">
+    <div class="layer" data-d="0.12"><img src="img/far.webp" width="1920" height="1200" alt=""></div>
+    <div class="layer" data-d="0.42"><img src="img/mid.webp" width="1920" height="1200" alt=""></div>
+    <div class="layer" data-d="0.72"><img src="img/near.webp" width="1920" height="1200" alt=""></div>
+    <div class="layer rider" data-d="1.35"><picture><source srcset="img/rider-still.webp" media="(prefers-reduced-motion: reduce)"><img src="img/rider.webp" width="680" height="480" alt=""></picture></div>
+    <div class="fade"></div>
+  </div>
   <div class="hero-in">
     <h1>Eternal Realms</h1>
-    <p class="lead">A seamless world of sword peaks, floating islands and spirit gates, made for your Android phone.</p>
+    <p class="lead">Saddle a winged lion and cross a world of sword peaks, floating islands and spirit gates.</p>
     <a class="get" href="download/eternal-realms.apk" download>Download for Android</a>
-    <p class="facts">Free. Android 8.0 or newer. App {{app}}, then {{game}} of game data on first start. Current version {{version}}.</p>
+    <p class="facts">Free for Android 8.0 or newer. Version {{version}}.</p>
   </div>
 </header>
 
 <main>
-<section class="wide">
-  <figure class="phone big"><img src="img/play.webp" width="1600" height="740" alt="Gameplay beside Sky Lake: minimap at the top right, action buttons at the bottom right"></figure>
-  <div class="text"><h2>The world comes first</h2><p>Small, quiet controls stay at the edges of the screen. Walk, ride, swim or fly from the lake at Jade Spirit Valley to the glaciers of the north without a loading screen in between.</p></div>
+<section class="film" aria-label="Game film">
+  <video src="video/film.mp4" poster="video/film.webp" width="1280" height="720" muted loop playsinline preload="none"></video>
+  <button class="hold" type="button">Play</button>
+  <div class="film-in"><h2>A first look at the realms</h2><p>Every scene is recorded in the game.</p></div>
 </section>
 
-<section class="pair">
-  <figure class="phone"><img loading="lazy" src="img/map3d.webp" width="1600" height="740" alt="The world map in 3D with all seven regions"></figure>
-  <div class="text"><h2>A map you can trust</h2><p>World, region and local views, a 3D relief, and a layer each for the sky and the underground. Tap a place and choose a route: by road, over the ridges, on horseback or through the air.</p></div>
+<section class="scene">
+  <div class="frame"><video data-drift="-0.06" src="video/flight.mp4" poster="video/flight.webp" width="960" height="540" muted loop playsinline preload="none" aria-label="A hero on the Celestial Lion glides past mountain peaks"></video></div>
+  <div class="text"><h2>Seven mounts for land, water and sky</h2><p>Gallop on the Spirit Horse, swim with the Jade Monitor, or take off from any hill. The Flying Sword is yours from the start.</p></div>
 </section>
-<section class="pair flip">
-  <figure class="phone"><img loading="lazy" src="img/gate.webp" width="1600" height="740" alt="The spirit gate panel with destinations grouped by region"></figure>
-  <div class="text"><h2>Seventeen spirit gates</h2><p>Step up to any gate, select a destination and arrive. Every gate is open from the first minute.</p></div>
+<section class="scene flip">
+  <div class="frame"><video data-drift="-0.06" src="video/dance.mp4" poster="video/dance.webp" width="960" height="540" muted loop playsinline preload="none" aria-label="Phoenix calls up wings of fire beside a lake at dusk"></video></div>
+  <div class="text"><h2>Skills that light up the night</h2><p>Each hero fights in their own style. Raise arrays, throw petals, or finish the dance as a phoenix.</p></div>
 </section>
-<section class="pair">
-  <figure class="phone"><img loading="lazy" src="img/lobby.webp" width="1600" height="740" alt="The lobby with hero selection and the Enter World button"></figure>
-  <div class="text"><h2>Choose your hero</h2><p>Each hero fights in their own style, with their own skills. Your first choice is free, and an account keeps your progress on every device.</p></div>
+
+<section class="wide">
+  <figure class="phone big"><img loading="lazy" src="img/play.webp" width="1600" height="740" alt="Gameplay beside Sky Lake: minimap at the top right, action buttons at the bottom right"></figure>
+  <div class="text"><h2>Controls that stay out of the way</h2><p>Small icons at the edges, the world in the middle. Walk, ride, swim or fly from Jade Spirit Valley to the glaciers of the north without a loading screen in between.</p></div>
+</section>
+<section class="duo">
+  <div><figure class="phone"><img loading="lazy" src="img/map3d.webp" width="1600" height="740" alt="The world map in 3D with all seven regions"></figure><h3>Map and routes</h3><p>World, region, local and 3D views. Pick a place and go by road, over the ridges, on horseback or through the air.</p></div>
+  <div><figure class="phone"><img loading="lazy" src="img/gate.webp" width="1600" height="740" alt="The spirit gate panel with destinations grouped by region"></figure><h3>Seventeen spirit gates</h3><p>Step up to any gate, select a destination and arrive. Every gate is open from the first minute.</p></div>
 </section>
 
 <section class="regions">
+  <div class="back" aria-hidden="true"><img data-drift="-0.16" loading="lazy" src="img/valley.webp" width="1920" height="1080" alt=""></div>
   <div class="text"><h2>Seven regions, 64 landmarks</h2><p>One continuous land, 16 by 16 kilometres.</p></div>
   <div class="regions-in">
     <figure class="phone"><img loading="lazy" src="img/map.webp" width="1600" height="740" alt="The world map with the names of the regions"></figure>
@@ -58,7 +71,7 @@
 <section class="more">
   <h2>What else is waiting</h2>
   <ul>
-    <li><b>Seven mounts</b> for land, water and air, from the Spirit Horse to the Flying Sword and the Celestial Lion.</li>
+    <li><b>Hidden places</b>: caves, ruins and gardens above the clouds.</li>
     <li><b>Companions</b> that walk or fly beside you and fetch Spirit Blossoms.</li>
     <li><b>Quests, levels and titles</b> that follow you from Mortal to Sword Disciple.</li>
     <li><b>Gathering and crafting</b> with wood, stone and everything else the land gives.</li>
@@ -79,9 +92,7 @@
   </div>
 </section>
 </main>
-<footer>
-  <p>Characters: “FENWILLOW” by Atahan3D, “Inosuke free fire original rig” by rocklee.ff (test build only, the character belongs to its owners) and “Phoenix Flame Dancer - Image to 3D - Snapshapy” by Lucia Eriksen, Sketchfab, mounts and pets “xiuxian-clay-models” by gaojing-ops (GitHub), “Horse” by MAXDESIGN-3D (Sketchfab), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified. Voices: VOICEVOX:九州そら, VOICEVOX:中部つるぎ. Motions: Mixamo.</p>
-  <p>Not available on Google Play. The app is signed; updates come only from this address.</p>
-</footer>
+<footer><p>Eternal Realms for Android. <a href="licences.html">Licences</a></p></footer>
+<script type="module" src="app.js"></script>
 </body>
 </html>
