@@ -17,21 +17,18 @@
 <div id="hud">
   <button id="place" class="place" aria-label="Location details">
     <span class="seal" id="han">天</span>
-    <span class="names"><b id="region"></b><span id="zone"></span><span id="coords" class="num"></span></span>
+    <span class="names"><b id="region"></b><span id="zone"></span></span>
   </button>
   <div id="detail" class="paper detail" hidden></div>
   <div id="compass"><canvas></canvas><div id="bearing" class="num"></div></div>
-  <div id="minimap"><canvas></canvas>
-    <div class="mini-tools"><button id="mini-mode" title="Minimap orientation (N)"></button><button id="mini-out" aria-label="Minimap: show more">−</button><button id="mini-in" aria-label="Minimap: closer">+</button></div>
-    <div class="mini-tools"><button id="open-map">Map</button><button id="open-menu">Menu</button></div>
-  </div>
+  <div id="minimap"><canvas role="button" aria-label="Open the map"></canvas></div>
   <div id="target" class="paper" hidden></div>
   <div id="stick"><i></i></div>
   <div id="actions">
     <button id="a-use" hidden></button>
     <div id="skills"></div>
     <button id="a-down" data-hold="down" hidden aria-label="Down" title="Down (C)"><svg class="icon size-6" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6"/></svg></button>
-    <button id="a-fly" aria-label="Fly" title="Fly (X)"></button><button id="a-ride" aria-label="Ride" title="Ride (R)"></button><button id="a-run" aria-label="Run" title="Run (Shift)"></button><button id="a-pet" aria-label="Pet" title="Pet (G)"></button>
+    <button id="a-fly" aria-label="Fly" title="Fly (X)"></button><button id="a-ride" aria-label="Ride" title="Ride (R)"></button>
     <button id="a-jump" data-hold="jump" aria-label="Jump, rise" title="Jump, rise (Space)"></button><button id="a-hit" data-hold="hit" aria-label="Attack" title="Attack (click or J)"></button>
   </div>
   <div id="title" aria-live="polite"></div>

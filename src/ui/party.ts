@@ -22,10 +22,10 @@ export class PartyPanel {
   private busy = false;
 
   constructor(private party: Party, private account: Account, private where: () => { x: number; y: number; z: number }) {
-    const { button: b, voice: v, panel: p } = this, orb = 'orb relative size-12 place-items-center rounded-full small:size-10';
-    b.id = 'party-open'; b.className = `${orb} grid`; b.title = 'Players online (L)'; b.setAttribute('aria-label', 'Players online'); b.onclick = () => this.toggle();
-    b.innerHTML = `${glyph(G.people)}<i class="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-celadon text-xs font-bold text-jade not-italic empty:hidden"></i>`;
-    v.id = 'voice'; v.className = `${orb} grid [&.on]:bg-celadon [&.on]:text-jade`; v.title = 'Microphone (V)'; v.onclick = () => void this.toggleVoice();
+    const { button: b, voice: v, panel: p } = this;
+    b.id = 'party-open'; b.className = 'tile'; b.title = 'Players online (L)'; b.setAttribute('aria-label', 'Players online'); b.onclick = () => this.toggle();
+    b.innerHTML = `${glyph(G.people, 'size-5')}<span>Players</span><i class="absolute top-0 right-1 grid size-4 place-items-center rounded-full bg-celadon text-[.6rem] font-bold text-jade not-italic empty:hidden"></i>`;
+    v.id = 'voice'; v.className = 'soft'; v.title = 'Microphone (V)'; v.onclick = () => void this.toggleVoice();
     p.id = 'party'; p.className = 'veil z-30 hidden place-items-center [&.open]:grid'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Players online');
     p.innerHTML = `<section class="sheet flex max-h-[96dvh] w-[min(30rem,94vw)] flex-col gap-4 overflow-auto p-5 short:w-[min(44rem,94vw)] short:gap-3 short:px-5 short:py-3">
       <header class="flex items-center justify-between gap-4"><h2 class="text-2xl">Players online</h2>${CLOSE}</header>
@@ -77,7 +77,7 @@ export class PartyPanel {
   draw() {
     const { party, account, panel } = this, inside = account.name !== undefined, on = party.code !== '', $ = <T extends HTMLElement>(s: string) => panel.querySelector<T>(s)!;
     this.button.hidden = !account.available; this.button.querySelector('i')!.textContent = on ? String(party.mates.length + 1) : '';
-    this.voice.hidden = !on; this.voice.classList.toggle('on', party.mode !== 'off'); this.voice.innerHTML = glyph(party.mode === 'off' ? OFF : G.mic); this.voice.setAttribute('aria-label', party.mode === 'off' ? 'Turn microphone on' : 'Turn microphone off');
+    this.voice.hidden = !on; this.voice.classList.toggle('on', party.mode !== 'off'); this.voice.innerHTML = glyph(party.mode === 'off' ? OFF : G.mic, 'size-5'); this.voice.setAttribute('aria-label', party.mode === 'off' ? 'Turn microphone on' : 'Turn microphone off');
     $('.guest').hidden = inside; $('.alone').hidden = !inside; $<HTMLInputElement>('.meets').checked = this.meets; $('.together').hidden = !on; $('.hint').hidden = !inside;
     if (!on || !this.open) return;
     panel.querySelectorAll<HTMLInputElement>('[name=voice]').forEach((r) => { r.checked = r.value === party.mode; });

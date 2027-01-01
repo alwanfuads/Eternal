@@ -14,8 +14,8 @@ export class Voice {
 
   private constructor(private lines: Map<string, Line>, private url: string, private sound: Soundscape) {
     if (Voice.box) return;
-    const box = (Voice.box = document.createElement('div')); box.id = 'caption'; box.setAttribute('role', 'status'); box.innerHTML = '<b lang="ja" class="text-xl font-semibold small:text-lg"></b><i class="text-sm text-celadon not-italic"></i><span></span>';
-    box.className = 'chip pointer-events-none fixed bottom-[calc(var(--b)+var(--lift)+64px)] left-1/2 grid w-max max-w-[min(620px,88vw)] -translate-x-1/2 translate-y-2 justify-items-center gap-0.5 rounded-2xl px-5 py-2.5 text-center text-balance opacity-0 transition duration-200 motion-reduce:transition-none touch:narrow:bottom-[calc(var(--b)+240px)] touch:short:max-w-[52vw] [&.show]:translate-y-0 [&.show]:opacity-100';
+    const box = (Voice.box = document.createElement('div')); box.id = 'caption'; box.setAttribute('role', 'status'); box.innerHTML = '<b lang="ja" class="text-xs font-normal opacity-75"></b><i hidden></i><span></span>';
+    box.className = 'chip pointer-events-none fixed bottom-[calc(var(--b)+var(--lift)+46px)] left-1/2 grid w-max max-w-[min(420px,70vw)] -translate-x-1/2 translate-y-2 justify-items-center rounded-xl px-3 py-1 text-center text-sm text-balance opacity-0 transition duration-200 motion-reduce:transition-none touch:narrow:bottom-[calc(var(--b)+200px)] touch:short:max-w-[52vw] [&.show]:translate-y-0 [&.show]:opacity-100';
     document.body.append(box);
   }
 

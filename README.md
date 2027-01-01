@@ -27,17 +27,18 @@ Main bersama ada dua cara. Pemain yang login saling bertemu lewat akunnya (WebRT
 
 | | Keyboard dan mouse | Sentuh |
 | --- | --- | --- |
-| Bergerak, lari | WASD, Shift | stik di sisi kiri, tombol Run |
+| Bergerak, lari | WASD, Shift | stik di sisi kiri, dorong penuh untuk lari |
 | Kamera | seret, roda | seret di sisi kanan, cubit |
 | Lompat/naik, turun | Space, C | Jump/Rise, Down |
-| Terbang, tunggangan, peliharaan, interaksi | X, R, G, E | tombol sayap, kuda, telapak, tombol konteks |
+| Terbang, tunggangan, peliharaan, interaksi | X, R, G, E | tombol sayap dan kuda, peliharaan di menu ☰, tombol konteks |
 | Serang, jurus | klik atau J; klik kanan atau F, H, Y, U | pedang, tombol jurus |
-| Emote, bicara | 1–6, T | dua tombol di kiri bawah |
-| Tas, kerajinan, quest, toko, info | B, Z, Q, O, K | tombol di kiri atas, tas di tengah bawah |
-| Pemain online, mikrofon, suara game | L, V, 0 | tombol orang, mikrofon, Menu |
-| Peta dunia | M | Map, atau ketuk minimap |
-| Mode dan zoom minimap | N, − dan = | tombol di dekat minimap |
-| Overlay pengembang | \` atau F3 | Menu, Overlay |
+| Emote, bicara | 1–6, T | tombol wajah di kiri bawah |
+| Tas, kerajinan, quest, toko, info | B, Z, Q, O, K | menu ☰ di samping minimap, tas di tengah bawah |
+| Pemain online, mikrofon, suara game | L, V, 0 | menu ☰ > Players, mikrofon, Settings |
+| Peta dunia | M | ketuk minimap |
+| Mode dan zoom minimap | N, − dan = | menu ☰ > Settings |
+| Overlay pengembang | \` atau F3 | menu ☰ > Settings, Overlay |
+| Sembunyikan semua tombol | menu ☰ > Hide all; klik singkat atau Esc untuk kembali | sama, ketuk singkat |
 
 Parameter URL mode pengembang: `?dev&go&at=2500,-1700&heading=0&time=17&q=low` (`go` melewati layar awal, `at` = X,Z atau X,Y,Z). Di build produksi alat pengembang hanya muncul dengan `?dev`.
 

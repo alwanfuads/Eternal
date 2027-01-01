@@ -8,7 +8,7 @@ import { G, TIER, glyph, picture } from './icons.ts';
 export type View = 'quest' | 'shop' | 'info';
 const TITLE: Record<View, string> = { quest: 'Quests', shop: 'Shop', info: 'Info' };
 const HELP: [string, string][] = isTouch
-  ? [['Walk', 'Drag on the left'], ['Look around', 'Drag on the right'], ['Zoom', 'Two fingers on the right'], ['Fly higher, lower', 'Jump or Down while flying'], ['Collect wood and stone', 'Strike trees and rocks'], ['Set a waypoint', 'Tap the big map']]
+  ? [['Walk, run', 'Drag on the left; drag further to run'], ['Look around', 'Drag on the right'], ['Zoom', 'Two fingers on the right'], ['Fly higher, lower', 'Jump or Down while flying'], ['Collect wood and stone', 'Strike trees and rocks'], ['Big map, waypoint', 'Tap the minimap, then tap a place'], ['Pet, panels, hide all buttons', 'Menu beside the minimap']]
   : [['Walk, run', 'W A S D, Shift'], ['Jump, fly higher, lower', 'Space, C'], ['Attack, first skill', 'Click or J, right click or F'], ['Mount, fly, pet', 'R, X, G'], ['Talk to people, gather, gates', 'E'], ['Emotes, speak', '1–6, T'], ['Bag, map', 'B, M'], ['Tools & Equipment', 'Z'], ['Quests, shop, info', 'Q, O, K'], ['Players online, microphone', 'L, V'], ['More skills', 'H, Y, U'], ['Minimap, menu, sound', 'N, P, 0']];
 
 const div = (look: string, html = '') => { const d = document.createElement('div'); d.className = look; d.innerHTML = html; return d; };

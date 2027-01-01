@@ -28,6 +28,6 @@ export class Input {
   read(): MoveInput {
     const m = this.move, k = this.keys, on = (...c: string[]) => c.some((x) => k.has(x)); if (!this.enabled) { m.x = m.y = 0; m.run = m.jump = m.down = false; return m; }
     m.x = (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0); m.y = (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0);
-    if (this.stick) { m.x = this.stick.dx; m.y = -this.stick.dy; } m.run = this.running !== on('ShiftLeft', 'ShiftRight'); m.jump = on('Space') || this.press.jump; m.down = on('KeyC', 'ControlLeft') || this.press.down; return m;
+    if (this.stick) { m.x = this.stick.dx; m.y = -this.stick.dy; } m.run = this.stick ? Math.hypot(this.stick.dx, this.stick.dy) > 0.92 : this.running !== on('ShiftLeft', 'ShiftRight'); m.jump = on('Space') || this.press.jump; m.down = on('KeyC', 'ControlLeft') || this.press.down; return m;
   }
 }

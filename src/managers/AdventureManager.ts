@@ -121,7 +121,7 @@ export class AdventureManager {
   // ---- progress
   did(deed: Deed, n?: number) { for (const q of this.journey.did(deed, n)) { this.sound.chime(); toast(`Quest complete: ${q.name}. Claim your reward under Quests.`); } }
   private refresh() {
-    const { stats } = this.journey, { shop, journey, account } = this; this.controls.player(account.name, stats, journey.progress, QUESTS.filter((q) => journey.ready(q)).length); this.bag.show({ equip: [...(account.profile?.equip ?? []), ...shop.worn], stats }); this.journal.draw(); this.craft.draw(); this.actor?.shine(SHINE[shop.tiers.sword]); this.offer(); this.studio.pet = journey.pet;
+    const { stats } = this.journey, { shop, journey, account } = this; this.controls.player(stats, journey.progress, QUESTS.filter((q) => journey.ready(q)).length); this.bag.show({ equip: [...(account.profile?.equip ?? []), ...shop.worn], stats }); this.journal.draw(); this.craft.draw(); this.actor?.shine(SHINE[shop.tiers.sword]); this.offer(); this.studio.pet = journey.pet;
   }
   snapshot(): State { const { player: p, registry, mapping } = this.w; return { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.yaw, hero: this.hero, items: this.items.all, journey: this.journey.all, maps: registry.all.filter((l) => registry.state(l) === 'reached').map((l) => l.name), discovery: this.w.net?.online ? undefined : mapping.known.save() }; }
   /** continue where the account left off; what the server has counts more than this device */
