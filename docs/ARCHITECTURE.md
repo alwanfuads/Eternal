@@ -76,10 +76,12 @@ Empat alternatif dihitung sekaligus: Roads and paths, Over the ridges (panjat), 
 
 ## I. Terrain dan chunk
 
-- `elevation.ts` mencampur bentuk enam region dengan bobot yang halus di perbatasan, lalu mengukir sungai, danau, ngarai, jalan, dan dataran pemukiman. Hasilnya deterministik, tanpa berkas heightmap.
+- `elevation.ts` mencampur bentuk tujuh region dengan bobot yang halus di perbatasan, lalu mengukir sungai, danau, ngarai, jalan, dan dataran pemukiman. Hasilnya deterministik. Hanya Jade Spirit Valley yang memakai berkas tinggi.
 - `TerrainManager`: quadtree 7 tingkat, 64² sel per ubin, dibuat worker. Ubin kasar tetap tampil sampai keempat anaknya siap; rok di tepi menutup celah antar-LOD. Batas chunk tidak punya jahitan karena tinggi hanya bergantung pada koordinat.
 - `ChunkManager`: id, koordinat, region, biome, tinggi, tanaman, makhluk, benda padat, LOD, keadaan; dimuat dari yang terdekat dengan satu cincin cadangan sebelum dibuang.
 - Gua, pulau langit, lantai menara, dan jembatan ada di `platforms.ts` dan `caves.ts`. `supportAt(x, y, z)` memilih pijakan menurut Y, sehingga lantai yang bertumpuk tidak tertukar.
+- **Jade Spirit Valley** (`world/valley.ts`, `valleySites.ts`): peta lama 2 × 2 km, digeser +2048, +6528. `valley.bin` menyimpan tinggi, jalan, hutan, sawah, dan lantai jembatan serta tangga apa adanya. Di dalam kotak itu tanahnya sama dengan peta asal, kecuali di ujung Jade Road dan mulut gua; 340 m di luarnya melebur ke region tetangga. Modulnya memakai top-level await, jadi worker mendaftarkan pendengar lewat `workers/early.ts` agar pesan pertama tidak hilang.
+- Gambar lembah: bangunan di `render/sites.ts` (petak 128 m, versi jauh disederhanakan oleh `coarse.ts`), perahu dan mahkota pohon kota di `render/valley.ts`, taman Puncak Qingyun di `render/peak.ts`. Semuanya baru dimuat saat pemain mendekat.
 
 ## J. Kabut dan penemuan
 

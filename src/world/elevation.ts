@@ -3,11 +3,12 @@
  *
  * Terrain tiles, physics, the map, the minimap, pathfinding and the server all call it, which is why
  * the map cannot drift away from the world. Order of the layers, later ones win:
- * region relief → islands → canyons → pads → rivers and lakes → roads → cave mouths.
+ * region relief → islands → the measured Jade Spirit Valley → canyons → pads → rivers and lakes → roads → cave mouths.
  */
 import { CELL, SEA } from './constants.ts';
 import { CANYONS, CAVES, ISLANDS, LAKES, PADS, REGIONS, RIVERS, ROADS, type Fluid, type Lake } from './geography.ts';
 import { clamp, fbm, lerp, noise, ridged, smoothstep } from './noise.ts';
+import { L as VALLEY_MAP, VX, VZ, farm, mask, oldHeight, riverAt, valleyWeight } from './valley.ts';
 
 // ---------------------------------------------------------------- polylines
 
@@ -87,16 +88,20 @@ export function lakeDistance(l: Lake, x: number, z: number): number {
 // ---------------------------------------------------------------- region relief
 
 const weights = new Float64Array(REGIONS.length);
+/** the last region is the measured valley; the others share the world by distance */
+const JADE = REGIONS.length - 1;
+let jade = 0;
 
 /** fills `weights` (sum 1) and returns the region that owns the point; independent of chunks */
 function regionsAt(x: number, z: number): number {
   const wx = x + 1500 * fbm(x / 2300, z / 2300, 11, 3) + 90 * noise(x / 330, z / 330, 12), wz = z + 1500 * fbm(x / 2300, z / 2300, 15, 3) + 90 * noise(x / 330, z / 330, 14);
   let best = 0, min = Infinity;
-  for (let i = 0; i < REGIONS.length; i++) { const r = REGIONS[i], d = Math.hypot(wx - r.x, wz - r.z) - r.reach; weights[i] = d; if (d < min) { min = d; best = i; } }
+  for (let i = 0; i < JADE; i++) { const r = REGIONS[i], d = Math.hypot(wx - r.x, wz - r.z) - r.reach; weights[i] = d; if (d < min) { min = d; best = i; } }
   let sum = 0;
-  for (let i = 0; i < REGIONS.length; i++) { const w = Math.exp((min - weights[i]) / 230); weights[i] = w < 0.012 ? 0 : w - 0.012; sum += weights[i]; }
-  for (let i = 0; i < REGIONS.length; i++) weights[i] /= sum;
-  return best;
+  for (let i = 0; i < JADE; i++) { const w = Math.exp((min - weights[i]) / 230); weights[i] = w < 0.012 ? 0 : w - 0.012; sum += weights[i]; }
+  jade = valleyWeight(x, z); weights[JADE] = jade;
+  for (let i = 0; i < JADE; i++) weights[i] *= (1 - jade) / sum;
+  return jade > 0.5 ? JADE : best;
 }
 
 /** 1 on the continent, 0 in the open sea */
@@ -137,12 +142,13 @@ const RELIEF: ((x: number, z: number) => number)[] = [
 
 /** region relief and sea floor, without any authored feature */
 function relief(x: number, z: number): number {
+  if (jade === 1) return oldHeight(x - VX, z - VZ);
   const m = landness(x, z);
   let h = 0;
-  if (m > 0) { for (let i = 0; i < RELIEF.length; i++) if (weights[i] > 0) h += weights[i] * RELIEF[i](x, z); h += 2.2 * noise(x / 37, z / 37, 91) + 0.7 * noise(x / 11, z / 11, 92); }
+  if (m > 0) { for (let i = 0; i < RELIEF.length; i++) if (weights[i] > 0) h += weights[i] * RELIEF[i](x, z); h /= 1 - jade; h += 2.2 * noise(x / 37, z / 37, 91) + 0.7 * noise(x / 11, z / 11, 92); }
   let e = lerp(-64 + 10 * noise(x / 600, z / 600, 93), Math.max(h, 6), m * m * (3 - 2 * m) * 0.5 + m * 0.5);
   for (const i of ISLANDS) { const d = Math.hypot(x - i.x, z - i.z); if (d < i.r * 1.3) { const k = clamp(1.15 - d / i.r + 0.3 * fbm(x / 210, z / 210, 95, 3), 0, 1); e = Math.max(e, -64 + (64 + i.h) * smoothstep(0, 1, k) + 30 * k * ridged(x / 240, z / 240, 97, 3) * k); } }
-  return e;
+  return jade > 0 ? lerp(e, oldHeight(x - VX, z - VZ), jade) : e;
 }
 
 // ---------------------------------------------------------------- composed sample
@@ -162,6 +168,9 @@ let roads: LineIndex | undefined;
 /** cave mouths that are cut into the slope, filled by caves.ts */
 export interface Trench { x: number; z: number; dx: number; dz: number; len: number; y0: number; drop: number; r: number; h: number }
 const trenches: Trench[] = [];
+
+/** settlements of the valley: x, z, radius */
+const TOWNS: [number, number, number][] = [[VALLEY_MAP.village[0], VALLEY_MAP.village[1], 48], [VALLEY_MAP.medieval[0], VALLEY_MAP.medieval[1], 94], [VALLEY_MAP.town[0], VALLEY_MAP.town[1], 84], [0, -92, 30], [-106, -84, 26], [VALLEY_MAP.elven[0], -240, 34]];
 
 function shape(x: number, z: number, withRoads: boolean): number {
   S.region = regionsAt(x, z);
@@ -195,13 +204,22 @@ function shape(x: number, z: number, withRoads: boolean): number {
     if (s < near) { near = s; S.water = l.level; S.fluid = l.fluid; }
   }
   if (S.water < SEA) S.water = SEA;
+  const ox = x - VX, oz = z - VZ, old = jade === 1; if (old) {
+    const lv = riverAt(ox, oz), [vx, vz, vr, lava] = VALLEY_MAP.volcano; if (lv !== undefined) { S.water = Math.max(SEA, lv); S.riverD = S.lakeD = 0; S.riverHalf = 8; }
+    if (Math.hypot(ox - vx, oz - vz) < vr + 4) { S.water = lava; S.fluid = 'lava'; }
+    for (const t of TOWNS) S.pad = Math.max(S.pad, 1 - smoothstep(t[2], t[2] + 10, Math.hypot(ox - t[0], oz - t[1])));
+  }
 
   S.roadD = Infinity;
   if (withRoads && roads!.find(x, z)) {
-    const d = roads!.d, y = roads!.a, wet = roads!.b, V = 7 + Math.abs(h - y) * 1.25;
+    const d = roads!.d, y = roads!.a, wet = roads!.b, cut = 7 + Math.abs(h - y) * 1.25, V = jade > 0 ? lerp(cut, Math.min(cut, 12), jade) : cut;
     S.roadD = d; S.roadY = y;
     // spans over water leave the river bed alone
     if (wet < 0.99) h = lerp(lerp(y, h, smoothstep(3.6, 3.6 + V, d)), h, wet);
+  }
+  if (old) {
+    // the paths of the old map, as if they were roads of this one
+    const p = mask(0, ox, oz), d = lerp(8, 1, Math.sqrt(p)); if (p > 0.04 && d < S.roadD) { S.roadD = d; S.roadY = h < S.water ? S.water + 2.2 : h; }
   }
   if (withRoads) for (const t of trenches) {
     const px = x - t.x, pz = z - t.z, along = px * t.dx + pz * t.dz, side = Math.abs(px * t.dz - pz * t.dx);
@@ -291,6 +309,8 @@ export function forestDensity(x: number, z: number, h: number, slope: number): n
   const w = S.w, n = fbm(x / 340, z / 340, 111, 3);
   let d = w[0] * smoothstep(-0.28, 0.3, n + 0.05) * (1 - smoothstep(560, 700, h)) + w[1] * smoothstep(-0.5, 0.1, n + 0.25) + w[2] * smoothstep(-0.15, 0.35, n + 0.05) * 0.8 + w[3] * 0.55 * smoothstep(0, 0.4, n) * (1 - smoothstep(430, 560, h)) + w[5] * 0.14 * smoothstep(0.1, 0.4, n);
   d *= 1 - smoothstep(0.75, 1.2, slope);
+  // the valley knows where its woods are; they also hold on to its crags
+  if (w[6] > 0) d += w[6] * mask(2, x - VX, z - VZ) * (1 - smoothstep(1.3, 1.8, slope)) * 0.95;
   d *= smoothstep(1.5, 5, h - S.water) * smoothstep(5, 12, S.roadD) * (1 - smoothstep(0.55, 0.95, S.pad));
   return clamp(d, 0, 1);
 }
@@ -298,13 +318,14 @@ export function forestDensity(x: number, z: number, h: number, slope: number): n
 /** ground cover weights: grass, forest floor, sand, snow, ash, gravel, path, soil. Call after `sampleWorld`. */
 export function groundCover(out: Float64Array | number[], x: number, z: number, h: number, slope: number, forest: number): void {
   const w = S.w, n = noise(x / 23, z / 23, 121);
-  let snow = w[3] * (1 - 0.55 * smoothstep(0.7, 1.3, slope)) + (w[0] + w[1]) * smoothstep(600, 760, h + 60 * n) * (1 - smoothstep(0.8, 1.3, slope));
+  let snow = w[3] * (1 - 0.55 * smoothstep(0.7, 1.3, slope)) + (w[0] + w[1] + w[6]) * smoothstep(600, 760, h + 60 * n) * (1 - smoothstep(0.8, 1.3, slope));
   let sand = w[4], ash = w[5], rest = Math.max(0, 1 - snow - sand - ash);
   const over = S.fluid === 'water' ? 1 - smoothstep(0.8, 5 + 2 * n, h - S.water) : 0, beach = over * (1 - w[5]);
   let gravel = 0;
   if (beach > 0) { const g = S.water > 1 ? beach : 0, s = S.water > 1 ? 0 : beach * (1 - w[3]); gravel = g * (1 - sand); sand += s; rest *= 1 - beach; ash *= 1 - s; snow *= 1 - beach; }
   const soil = rest * smoothstep(0.45, 0.8, slope + 0.25 * n) * 0.7, fl = (rest - soil) * smoothstep(0.35, 0.85, forest + 0.2 * n);
   const path = (1 - smoothstep(2.2, 4.6, S.roadD + 0.9 * n)) * (S.roadD < 99 ? 1 : 0), k = 1 - path;
+  if (w[6] === 1) { const f = Math.max(farm(0, x - VX, z - VZ), farm(1, x - VX, z - VZ)) * k; for (let i = 0; i < 7; i++) out[i] = 0; out[0] = (rest - soil - fl) * (k - f); out[1] = fl * (k - f); out[2] = sand * (k - f); out[3] = snow * (k - f); out[5] = gravel * (k - f); out[6] = path; out[7] = soil * (k - f) + f; return; }
   out[0] = (rest - soil - fl) * k; out[1] = fl * k; out[2] = sand * k; out[3] = snow * k; out[4] = ash * k; out[5] = gravel * k; out[6] = path; out[7] = soil * k;
 }
 

@@ -1,6 +1,6 @@
 /** Authored geography. Everything here is in world metres, see constants.ts for the axes. */
 
-export type RegionId = 'celestial' | 'forest' | 'heart' | 'frozen' | 'desert' | 'fire';
+export type RegionId = 'celestial' | 'forest' | 'heart' | 'frozen' | 'desert' | 'fire' | 'jade';
 export interface Region { id: RegionId; name: string; han: string; /** centre of influence */ x: number; z: number; /** larger = the border moves away from this centre */ reach: number; /** known from the start */ open?: boolean; ink: string; blurb: string }
 
 /** index in this array is the numeric region id used in tiles, nav data and the network protocol */
@@ -11,6 +11,8 @@ export const REGIONS: Region[] = [
   { id: 'frozen', name: 'Frozen Immortal Realm', han: '冰仙域', x: -900, z: -5600, reach: 0, ink: '#8aa3b5', blurb: 'Glaciers, crystal peaks and the palace that never thaws.' },
   { id: 'desert', name: 'Eternal Desert Realm', han: '永漠界', x: -5200, z: 1700, reach: 100, ink: '#b98f4e', blurb: 'Golden dunes over a civilization that went underground.' },
   { id: 'fire', name: 'Infernal Fire Realm', han: '炎獄界', x: 5100, z: 3700, reach: 0, ink: '#8c4434', blurb: 'Black mountains, rivers of lava and the nest of the Phoenix.' },
+  // the last one is the measured map of valley.ts; its centre is the middle of that map
+  { id: 'jade', name: 'Jade Spirit Valley', han: '翠靈谷', x: 2048, z: 6528, reach: 0, ink: '#3f7f6a', blurb: 'River falls, rice terraces, a city under a great tree and a garden on the tip of a sword.' },
 ];
 
 /** named places inside a region; the closest one that contains the point wins */
@@ -22,6 +24,7 @@ export const ZONES: Zone[] = [
   { name: 'Palace Plateau', x: -300, z: -6000, r: 620 }, { name: 'Ice Silk Glacier', x: -2000, z: -4900, r: 900 }, { name: 'Crystal Mountains', x: 1100, z: -5400, r: 900 }, { name: 'Frostgate', x: -500, z: -4000, r: 800 }, { name: 'Northern Ice Coast', x: -1000, z: -7200, r: 1300 },
   { name: 'Golden Dune Sea', x: -5600, z: 2000, r: 1100 }, { name: 'Dragonbone Canyon', x: -5200, z: 3200, r: 800 }, { name: 'Crescent Oasis', x: -3900, z: 900, r: 520 }, { name: 'Sandstone Crowns', x: -6000, z: 200, r: 1000 }, { name: 'Buried Kingdom', x: -5400, z: 1000, r: 520 },
   { name: 'Mount Zhurong', x: 5500, z: 4300, r: 1250 }, { name: 'Phoenix Mountain', x: 4000, z: 5100, r: 850 }, { name: 'Obsidian Cliffs', x: 6300, z: 2700, r: 950 }, { name: 'Ember Fields', x: 4200, z: 2600, r: 800 }, { name: 'Ashen Gate', x: 2800, z: 2600, r: 700 },
+  { name: 'World Tree City', x: 2048, z: 6428, r: 170 }, { name: 'Aldermoor', x: 1473, z: 6058, r: 110 }, { name: 'Jade Village', x: 1608, z: 6998, r: 70 }, { name: 'East Bay Harbor', x: 2688, z: 6846, r: 120 }, { name: 'Fire Mountain', x: 1213, z: 5693, r: 190 }, { name: 'Sky Lake', x: 2420, z: 6342, r: 190 }, { name: 'West Lake', x: 1726, z: 6464, r: 110 }, { name: 'Cliff Pavilion', x: 2354, z: 6704, r: 70 }, { name: 'Sansui Cove', x: 2498, z: 6433, r: 60 }, { name: 'Delta Paddies', x: 2248, z: 7218, r: 190 }, { name: 'Qingyun Peak', x: 1826, z: 5792, r: 130 },
 ];
 
 export type Fluid = 'water' | 'ice' | 'lava';
@@ -81,6 +84,7 @@ export const ROADS: { id: string; name: string; pts: [number, number][] }[] = [
   { id: 'bone', name: 'Bone Trail', pts: [[-5400, 1000], [-5250, 1500], [-5500, 2100], [-6000, 2500], [-6300, 2820], [-6050, 3050], [-5600, 3080], [-5150, 3300], [-4700, 3260]] },
   { id: 'sword', name: 'Sword Path', pts: [[0, 0], [-160, -380], [-360, -760], [-760, -1040], [-1120, -1300], [-900, -1620]] },
   { id: 'north', name: 'Frost Road', pts: [[860, -480], [820, -1100], [620, -1750], [300, -2400], [60, -3000], [-250, -3550], [-480, -4020], [-260, -4500], [-130, -5050], [-420, -5500], [-300, -5900]] },
+  { id: 'jade', name: 'Jade Road', pts: [[330, 6100], [470, 5960], [660, 5930], [840, 5990], [1038, 6056]] },
   { id: 'crystal', name: 'Crystal Path', pts: [[-130, -5050], [260, -5340], [700, -5400], [1180, -5480]] },
 ];
 
@@ -90,13 +94,14 @@ export const ISLANDS: { name: string; x: number; z: number; r: number; h: number
 ];
 
 /** chambers joined by tunnels: dx, dz from the mouth, drop below the mouth, radius, ceiling height */
-export interface CaveDef { id: string; name: string; kind: 'stone' | 'ice' | 'magma' | 'ruin' | 'bloom'; x: number; z: number; nodes: [number, number, number, number, number][] }
+export interface CaveDef { id: string; name: string; kind: 'stone' | 'ice' | 'magma' | 'ruin' | 'bloom' | 'crystal'; x: number; z: number; nodes: [number, number, number, number, number][] }
 export const CAVES: CaveDef[] = [
   { id: 'sword', name: 'Cave of a Thousand Swords', kind: 'stone', x: -230, z: -330, nodes: [[-70, -20, 26, 7, 7], [-150, -50, 46, 24, 16], [-240, -20, 58, 7, 7], [-320, -60, 70, 34, 22]] },
   { id: 'petal', name: 'Hidden Petal Grotto', kind: 'bloom', x: 900, z: 3960, nodes: [[70, 10, 20, 6, 6], [150, -30, 34, 20, 14], [230, 0, 40, 6, 6], [300, 40, 46, 28, 18]] },
   { id: 'ice', name: 'Cavern of Blue Silence', kind: 'ice', x: -560, z: -5170, nodes: [[-70, -40, 28, 7, 7], [-150, -90, 50, 26, 18], [-230, -150, 66, 8, 8], [-310, -220, 84, 36, 26]] },
   { id: 'buried', name: 'Buried Kingdom of Kuluo', kind: 'ruin', x: -5330, z: 1060, nodes: [[70, 30, 30, 8, 8], [150, 70, 62, 14, 12], [260, 130, 84, 70, 42], [380, 190, 88, 12, 12], [470, 240, 92, 48, 30]] },
   { id: 'magma', name: 'Furnace of Zhurong', kind: 'magma', x: 5430, z: 2990, nodes: [[60, 60, 30, 8, 8], [110, 140, 58, 28, 18], [150, 240, 80, 8, 8], [190, 340, 96, 40, 26]] },
+  { id: 'jade', name: 'Spirit Crystal Cave', kind: 'crystal', x: 2382, z: 6747, nodes: [[3, -20, 1, 5, 5], [-2, -34, 2, 5, 6], [-6, -51, 3, 12, 9], [-3, -68, 3, 5, 5]] },
 ];
 
 /** floating islands: y is the walkable top. `steps`: jade discs climb to it from that bearing */

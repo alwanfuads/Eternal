@@ -2,6 +2,7 @@
 import { bridgeDeck, bridges, groundHeight } from './elevation.ts';
 import { SKY_BRIDGES, SKY_ISLANDS, TOWERS } from './geography.ts';
 import { noise } from './noise.ts';
+import { valleyDecks, type ValleyDeck } from './valleySites.ts';
 
 export type PlatformKind = 'island' | 'disc' | 'floor';
 /** round platform; `y` is its walkable top */
@@ -52,9 +53,13 @@ const SIZE = 64, index = new Map<number, Platform[]>();
 const key = (ix: number, iz: number) => (iz + 512) * 1024 + ix + 512;
 for (const p of platforms) for (let iz = Math.floor((p.z - p.r) / SIZE); iz <= Math.floor((p.z + p.r) / SIZE); iz++) for (let ix = Math.floor((p.x - p.r) / SIZE); ix <= Math.floor((p.x + p.r) / SIZE); ix++) { const k = key(ix, iz), l = index.get(k); if (l) l.push(p); else index.set(k, [p]); }
 
+const deckIndex = new Map<number, ValleyDeck[]>();
+for (const p of valleyDecks) for (let iz = Math.floor((p.z - p.r) / SIZE); iz <= Math.floor((p.z + p.r) / SIZE); iz++) for (let ix = Math.floor((p.x - p.r) / SIZE); ix <= Math.floor((p.x + p.r) / SIZE); ix++) { const k = key(ix, iz), l = deckIndex.get(k); if (l) l.push(p); else deckIndex.set(k, [p]); }
+
 /** calls `visit` with every walkable height above the terrain at the point */
 export function eachPlatform(x: number, z: number, visit: (y: number, owner: string, kind: PlatformKind | 'bridge') => void): void {
-  const l = index.get(key(Math.floor(x / SIZE), Math.floor(z / SIZE)));
+  const k = key(Math.floor(x / SIZE), Math.floor(z / SIZE)), l = index.get(k);
   if (l) for (const p of l) { const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < p.r * p.r) visit(p.kind === 'island' ? islandTop(p, x, z) : p.y, p.owner, p.kind); }
+  const v = deckIndex.get(k); if (v) for (const d of v) { const f = d.floor(x - d.x, z - d.z); if (f > -Infinity) visit(d.y + f, d.owner, 'bridge'); }
   for (const b of bridges) { const y = bridgeDeck(b, x, z); if (y > -Infinity) visit(y, 'bridge', 'bridge'); }
 }

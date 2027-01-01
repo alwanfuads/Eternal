@@ -8,7 +8,7 @@ import { clamp, fbm, noise, smoothstep } from './noise.ts';
 type RGB = [number, number, number];
 const PAPER: RGB = [233, 220, 190], INK: RGB = [38, 40, 42], GOLD: RGB = [176, 132, 58];
 /** wash per region, in the order of REGIONS */
-const WASH: RGB[] = [[158, 176, 138], [112, 148, 104], [202, 178, 150], [222, 230, 234], [224, 190, 124], [122, 92, 84]];
+const WASH: RGB[] = [[158, 176, 138], [112, 148, 104], [202, 178, 150], [222, 230, 234], [224, 190, 124], [122, 92, 84], [150, 186, 142]];
 const SEA_NEAR: RGB = [158, 186, 178], SEA_FAR: RGB = [104, 142, 146], RIVER: RGB = [108, 150, 156], LAVA: RGB = [206, 74, 30], ICE: RGB = [196, 218, 228];
 
 /** (x0, z0) is the north-west corner in world metres, `mpp` metres per pixel; row 0 is the northern edge */
@@ -17,7 +17,7 @@ export function paintAtlas(x0: number, z0: number, mpp: number, size: number, ou
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = x0 + (i - 0.5) * mpp, z = z0 + (j - 0.5) * mpp, k = j * n + i, h = sampleWorld(x, z);
     H[k] = h; W[k] = h < S.water ? S.water - h : h < 0 ? -h : -1; R[k] = S.region; F[k] = S.fluid === 'lava' ? 2 : S.fluid === 'ice' ? 1 : 0; D[k] = S.roadD;
-    let r = 0, g = 0, b = 0; for (let q = 0; q < 6; q++) { const w = S.w[q]; if (w) { r += WASH[q][0] * w; g += WASH[q][1] * w; b += WASH[q][2] * w; } }
+    let r = 0, g = 0, b = 0; for (let q = 0; q < WASH.length; q++) { const w = S.w[q]; if (w) { r += WASH[q][0] * w; g += WASH[q][1] * w; b += WASH[q][2] * w; } }
     C[k * 3] = r; C[k * 3 + 1] = g; C[k * 3 + 2] = b;
     T[k] = W[k] < 0 ? forestDensity(x, z, h, 0.3) : 0;
   }

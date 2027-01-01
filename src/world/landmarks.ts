@@ -6,7 +6,8 @@ import type { Layer } from './constants.ts';
 import { caveHeart, caves } from './caves.ts';
 import { SKY_ISLANDS, type RegionId } from './geography.ts';
 import { towers } from './platforms.ts';
-import { placeAt, walkHeight } from './query.ts';
+import { placeAt, supportAt, walkHeight } from './query.ts';
+import { PEAK, PEAK_GATE, peakPoint } from './valley.ts';
 
 export type Category = 'sacred' | 'settlement' | 'sect' | 'dungeon' | 'cave' | 'summit' | 'nature' | 'ruin' | 'sky' | 'portal';
 export type Interaction = { kind: 'portal' } | { kind: 'lore'; text: string } | { kind: 'rest' };
@@ -19,7 +20,7 @@ export interface Landmark {
   interaction?: Interaction;
 }
 
-type Raw = [id: string, name: string, han: string, cat: Category, at: [number, number] | { cave: string } | { sky: string } | { tower: string }, description: string, o?: { radius?: number; sight?: number; secret?: boolean; act?: Interaction }];
+type Raw = [id: string, name: string, han: string, cat: Category, at: [number, number] | { cave: string } | { sky: string } | { tower: string } | { /** local to the garden on Qingyun Peak */ peak: [number, number] } | { gate: 'peak' }, description: string, o?: { radius?: number; sight?: number; secret?: boolean; act?: Interaction }];
 const lore = (text: string): Interaction => ({ kind: 'lore', text });
 const portal: Interaction = { kind: 'portal' };
 
@@ -74,6 +75,26 @@ const RAW: Raw[] = [
   ['PORTAL_FIRE_001', 'Ember Spirit Gate', '炎門', 'portal', [2900, 2515], 'Spirit gate of the fire realm.', { act: portal }],
   ['EMBER_LAKE_001', 'Ember Lake', '燼湖', 'nature', [4010, 2110], 'Lava collects here before it sleeps.', { radius: 90, sight: 800 }],
   ['ZHURONG_FURNACE_001', 'Furnace of Zhurong', '祝融爐', 'dungeon', { cave: 'magma' }, 'The heat has a heartbeat.', { radius: 32, sight: 0, act: lore('Tools are laid out beside the fire as if the smith had just stepped outside.') }],
+
+  ['JADE_VILLAGE_001', 'Jade Village', '翠玉村', 'settlement', [1608, 6994], 'Eight houses behind a fence, and rice as far as the river.', { radius: 46, sight: 700, act: { kind: 'rest' } }],
+  ['PORTAL_JADE_VILLAGE_001', 'Jade Village Gate', '翠玉門', 'portal', [1550, 6968], 'Spirit gate beside the village fence.', { act: portal }],
+  ['ALDERMOOR_001', 'Aldermoor', '赤楊鎮', 'settlement', [1473, 6066], 'A walled town of swords and magic. The mages live in the tallest tower of the valley.', { radius: 70, sight: 1400, act: { kind: 'rest' } }],
+  ['PORTAL_ALDERMOOR_001', 'Aldermoor Gate', '赤楊門', 'portal', [1525, 6092], 'Spirit gate inside the walls.', { act: portal }],
+  ['EAST_BAY_HARBOR_001', 'East Bay Harbor', '東灣港', 'settlement', [2688, 6838], 'Where the river ends and the ships begin.', { radius: 70, sight: 900, act: { kind: 'rest' } }],
+  ['PORTAL_EAST_BAY_001', 'East Bay Gate', '東灣門', 'portal', [2626, 6812], 'Spirit gate of the harbour.', { act: portal }],
+  ['WORLD_TREE_CITY_001', 'World Tree City', '靈樹城', 'sacred', [2048, 6436], 'Halls and galleries below a daughter of the World Tree. A grand stair climbs to her roots.', { radius: 60, sight: 2200, act: { kind: 'rest' } }],
+  ['PORTAL_TREE_CITY_001', 'Tree City Gate', '靈樹門', 'portal', [2004, 6498], 'Spirit gate at the edge of the city.', { act: portal }],
+  ['CLIFF_PAVILION_001', 'Cliff Pavilion', '懸崖亭', 'nature', [2354, 6704], 'The best seat above the falls.', { radius: 26, sight: 600, act: lore('Scratched into the railing: "I came for the view and missed supper. Worth it."') }],
+  ['PORTAL_CLIFF_001', 'Cliff Gate', '懸崖門', 'portal', [2388, 6674], 'Spirit gate near the pavilion.', { act: portal }],
+  ['JADE_FALLS_001', 'Jade Valley Falls', '翠靈瀑', 'nature', [2270, 6760], 'The river falls sixty metres, rests, and falls twice more.', { radius: 70, sight: 700 }],
+  ['CRYSTAL_CAVE_001', 'Spirit Crystal Cave', '靈晶洞', 'cave', { cave: 'jade' }, 'Blue crystals light a chamber behind the cliff.', { radius: 20, sight: 0, act: lore('The crystals hum. It is the same note as the falls outside.') }],
+  ['SKY_LAKE_001', 'Sky Lake', '天湖', 'nature', [2488, 6468], 'A lake on the shoulder of the valley, with a tea house by the cove.', { radius: 60, sight: 700 }],
+  ['PORTAL_WEST_LAKE_001', 'West Lake Gate', '西湖門', 'portal', [1676, 6400], 'Spirit gate above the western lake.', { act: portal }],
+  ['FIRE_MOUNTAIN_001', 'Fire Mountain', '火山口', 'summit', [1206, 5776], 'The rim of a crater that never went out.', { radius: 70, sight: 2200, act: lore('The stones here are warm enough to bake bread. Somebody has.') }],
+  ['PORTAL_CRATER_001', 'Crater Gate', '火口門', 'portal', [1219, 5777], 'Spirit gate on the crater rim.', { act: portal }],
+  ['PORTAL_DELTA_001', 'Delta Gate', '稻田門', 'portal', [2280, 7094], 'Spirit gate between the paddies.', { act: portal }],
+  ['QINGYUN_PEAK_001', 'Qingyun Peak', '青雲峰', 'sky', { peak: [-6, 12] }, 'A garden with a pond and a golden bodhi tree, on the tip of a sword of rock.', { radius: 48, sight: 2600, act: lore('The seat under the bodhi tree is empty. The Sword Emperor is receiving at Sword Peak.') }],
+  ['PORTAL_PEAK_001', 'Qingyun Peak Gate', '青雲峰門', 'portal', { gate: 'peak' }, 'Spirit gate in the garden. The only way up without wings.', { act: portal }],
 ];
 
 export const LANDMARKS: readonly Landmark[] = RAW.map(([id, name, han, category, at, description, o = {}]) => {
@@ -81,6 +102,7 @@ export const LANDMARKS: readonly Landmark[] = RAW.map(([id, name, han, category,
   if (Array.isArray(at)) { [x, z] = at; y = walkHeight(x, z); }
   else if ('cave' in at) { const n = caveHeart(at.cave); ({ x, y, z } = n); layer = 'underground'; }
   else if ('sky' in at) { const s = SKY_ISLANDS.find((i) => i.id === at.sky)!; ({ x, y, z } = s); layer = 'sky'; }
+  else if ('peak' in at || 'gate' in at) { [x, , z] = 'gate' in at ? PEAK_GATE : peakPoint(at.peak[0], 0, at.peak[1]); y = supportAt(x, PEAK.y + 1, z).y; layer = 'sky'; }
   else { const t = towers.find((i) => i.id === at.tower)!; x = t.x; z = t.z; y = t.y; }
   return Object.freeze({ id: `LANDMARK_${id}`, name, han, region: placeAt(x, z).region.id, category, layer, x, y, z, description, radius: o.radius ?? 22, sight: o.sight ?? 260, secret: !!o.secret, interaction: o.act });
 });

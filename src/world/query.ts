@@ -1,10 +1,11 @@
 /** What is under, above and around a 3D point. Positions that share X and Z but not Y stay apart here. */
 import { PLAY_HALF, SKY_LIMIT, type Layer } from './constants.ts';
 import { C, caveSpace } from './caves.ts';
-import { fluidAt, groundHeight, groundSlope, regionIndex } from './elevation.ts';
+import { fluidAt, forestDensity, groundHeight, groundSlope, regionIndex } from './elevation.ts';
 import type { Fluid } from './geography.ts';
 import { REGIONS, ZONES, type Region } from './geography.ts';
 import { eachPlatform } from './platforms.ts';
+import { VX, VZ, farm } from './valley.ts';
 
 export interface Support { y: number; layer: Layer; /** cave, island or tower id, '' on open ground */ owner: string; ceiling: number }
 const out: Support = { y: 0, layer: 'surface', owner: '', ceiling: SKY_LIMIT };
@@ -26,7 +27,7 @@ export function supportAt(x: number, y: number, z: number): Support {
   if (y < g + 1 && caveSpace(x, z) && g > C.floor + 0.35 && y > C.floor - 6 && (y < g - 1.5 || y < C.floor + 1.3)) { out.y = C.floor; out.layer = 'underground'; out.owner = C.cave!.def.id; out.ceiling = C.ceiling; return out; }
   out.y = g; out.layer = 'surface'; out.owner = ''; out.ceiling = SKY_LIMIT;
   eachPlatform(x, z, (py, owner, kind) => {
-    if (py <= y + STEP && py > out.y) { out.y = py; out.owner = owner; out.layer = kind === 'island' || (kind === 'disc' && py > g + 40) ? 'sky' : 'surface'; }
+    if (py <= y + STEP && py > out.y) { out.y = py; out.owner = owner; out.layer = kind === 'island' || ((kind === 'disc' || owner === 'qingyun') && py > g + 40) ? 'sky' : 'surface'; }
     else if (py > y + STEP && kind !== 'disc') out.ceiling = Math.min(out.ceiling, py - 0.5);
   });
   return out;
@@ -39,7 +40,7 @@ export function layerAt(x: number, y: number, z: number): Layer { return support
 export function floorsAt(x: number, z: number): Support[] {
   const g = walkHeight(x, z), list: Support[] = [{ y: g, layer: 'surface', owner: '', ceiling: SKY_LIMIT }];
   if (caveSpace(x, z) && C.floor < g - 1.5) list.push({ y: C.floor, layer: 'underground', owner: C.cave!.def.id, ceiling: C.ceiling });
-  eachPlatform(x, z, (y, owner, kind) => { list.push({ y, owner, layer: kind === 'island' ? 'sky' : 'surface', ceiling: SKY_LIMIT }); });
+  eachPlatform(x, z, (y, owner, kind) => { list.push({ y, owner, layer: kind === 'island' || owner === 'qingyun' ? 'sky' : 'surface', ceiling: SKY_LIMIT }); });
   return list.sort((a, b) => a.y - b.y);
 }
 
@@ -49,6 +50,7 @@ export function placeAt(x: number, z: number): { region: Region; index: number; 
   const index = regionIndex(x, z), region = REGIONS[index];
   let zone = '', best = 1;
   for (const q of ZONES) { const d = Math.hypot(x - q.x, z - q.z) / q.r; if (d < best) { best = d; zone = q.name; } }
+  if (!zone && region.id === 'jade') zone = region.name;
   if (!zone) { const a = (Math.atan2(x - region.x, -(z - region.z)) * 180) / Math.PI; zone = groundHeight(x, z) < -2 ? 'Open Sea' : `${DIRS[Math.round(((a + 360) % 360) / 45) % 8]} Wilds`; }
   return { region, index, zone };
 }
@@ -63,7 +65,7 @@ export function biomeAt(x: number, y: number, z: number): Biome {
   if (f && f.depth > 0.6) return { name: f.fluid === 'lava' ? 'Lava' : f.fluid === 'ice' ? 'Frozen River' : f.level === 0 ? 'Sea' : 'Fresh Water', fluid: f.fluid };
   if (h < 6) return { name: 'Coast' };
   if (region === 'celestial') return { name: h > 620 ? 'Alpine Snow' : h > 400 ? 'Pine Ridge' : 'Bamboo Valley' };
-  return { name: { forest: 'Spirit Woods', heart: h > 260 ? 'Wing Mountains' : 'Blossom Meadow', frozen: h > 620 ? 'Ice Peaks' : 'Glacier', desert: h > 190 ? 'Sandstone Mesa' : 'Dune Sea', fire: h > 420 ? 'Volcanic Slopes' : 'Ash Plain' }[region] };
+  return { name: { forest: 'Spirit Woods', heart: h > 260 ? 'Wing Mountains' : 'Blossom Meadow', frozen: h > 620 ? 'Ice Peaks' : 'Glacier', desert: h > 190 ? 'Sandstone Mesa' : 'Dune Sea', fire: h > 420 ? 'Volcanic Slopes' : 'Ash Plain', jade: farm(0, x - VX, z - VZ) + farm(1, x - VX, z - VZ) > 0.4 ? 'Rice Terraces' : h > 200 ? 'Jade Highlands' : forestDensity(x, z, h, 0.3) > 0.4 ? 'Jade Woods' : 'River Valley' }[region] };
 }
 
 /** closest dry, level ground: where the world puts somebody who fell into lava. Client and server get the same answer. */

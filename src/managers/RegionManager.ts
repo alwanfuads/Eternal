@@ -7,7 +7,7 @@ import type { PositionState } from './PlayerPositionTracker.ts';
 /** air of a region: fog colour by day, its density, and the drift of particles */
 export interface Air { fog: THREE.Color; density: number; sun: THREE.Color; particles: [snow: number, petals: number, embers: number, spirits: number, dust: number] }
 const AIR: [fog: number, density: number, sun: number, p: Air['particles']][] = [
-  [0xb9cbd6, 1, 0xfff1dc, [0, 0, 0, 0.15, 0]], [0xa9c4b4, 1.25, 0xf6f4d8, [0, 0, 0, 1, 0]], [0xe0cfd2, 1, 0xffeada, [0, 1, 0, 0.1, 0]], [0xcddbe8, 1.35, 0xeaf2ff, [1, 0, 0, 0, 0]], [0xe4cda2, 1.2, 0xffe7bd, [0, 0, 0, 0, 1]], [0x8d6a60, 1.7, 0xffc79a, [0, 0, 1, 0, 0]],
+  [0xb9cbd6, 1, 0xfff1dc, [0, 0, 0, 0.15, 0]], [0xa9c4b4, 1.25, 0xf6f4d8, [0, 0, 0, 1, 0]], [0xe0cfd2, 1, 0xffeada, [0, 1, 0, 0.1, 0]], [0xcddbe8, 1.35, 0xeaf2ff, [1, 0, 0, 0, 0]], [0xe4cda2, 1.2, 0xffe7bd, [0, 0, 0, 0, 1]], [0x8d6a60, 1.7, 0xffc79a, [0, 0, 1, 0, 0]], [0xbdd2cc, 1, 0xfff0d6, [0, 0.25, 0, 0.35, 0]],
 ];
 
 /** Knows the current region and blends its atmosphere across borders with the weights that also shape the terrain. */

@@ -40,7 +40,9 @@ export class Assets {
     a.wrapS = a.wrapT = THREE.RepeatWrapping; a.minFilter = THREE.LinearMipmapLinearFilter; a.magFilter = THREE.LinearFilter; a.anisotropy = this.aniso; a.colorSpace = first.colorSpace; a.needsUpdate = true; t.forEach((x) => x.dispose());
     return a;
   }
-  async ground() { const [color, normal] = await Promise.all([this.array(''), this.array('_n')]); return { color, normal }; }
+  private floor?: Promise<{ color: THREE.CompressedArrayTexture; normal: THREE.CompressedArrayTexture }>;
+  ground() { return (this.floor ??= this.layers()); }
+  private async layers() { const [color, normal] = await Promise.all([this.array(''), this.array('_n')]); return { color, normal }; }
 
   async loadMaterials() {
     const set = (t: THREE.Texture, p: { size: number; turn?: boolean }) => { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.setScalar(1 / p.size); if (p.turn) c.rotation = Math.PI / 2; c.anisotropy = this.aniso; c.needsUpdate = true; return c; };

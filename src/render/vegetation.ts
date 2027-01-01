@@ -9,15 +9,17 @@ const TREES = ['pine_a', 'pine_b', 'bamboo', 'conifer', 'broad', 'maple', 'palm'
 const SMALL = ['bush', 'fern', 'rock_a_low', 'rock_b_low', 'rock_c_low', 'crystal'] as const;
 type Tree = (typeof TREES)[number];
 /** rock tint per region */
-const STONE = [0x9fa39a, 0x8b9484, 0xa39a90, 0xc3d0dc, 0xd0a06c, 0x4c423f].map((c) => new THREE.Color(c));
+const STONE = [0x9fa39a, 0x8b9484, 0xa39a90, 0xc3d0dc, 0xd0a06c, 0x4c423f, 0x94998c].map((c) => new THREE.Color(c));
 
 /** light that passes through leaves, soft normals and the darkness inside a crown */
-export function leafMaterial(map: THREE.Texture, alphaTest: number, key: string) {
-  return patch(new THREE.MeshStandardMaterial({ map, alphaTest, side: THREE.DoubleSide, roughness: 0.78 }), key, (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 color; varying float vOcc;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>
-      vOcc = color.r;
+export function leafMaterial(map: THREE.Texture | null, alphaTest: number, key: string, garden = false) {
+  // garden plants carry their own colour; occlusion and sway lie in a separate attribute
+  return patch(new THREE.MeshStandardMaterial({ map, alphaTest, side: THREE.DoubleSide, roughness: 0.78, vertexColors: garden }), key, (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${garden ? 'attribute vec4 _wind;' : 'attribute vec4 color;'} varying float vOcc;\n${WIND_GLSL}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vOcc = ${garden ? '_wind.w' : 'color.r'};
       #ifdef USE_INSTANCING
-        transformed += transpose(mat3(instanceMatrix)) * windOffset((modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz, color.g) / max(.05, dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz));
+        transformed += transpose(mat3(instanceMatrix)) * windOffset((modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz, ${garden ? '_wind.x * .55' : 'color.g'}) / max(.05, dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz));
+      ${garden ? '#else\n        transformed += transpose(mat3(modelMatrix)) * windOffset((modelMatrix * vec4(transformed, 1.)).xyz, _wind.x * .55);' : ''}
       #endif`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOcc;').replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= mix(.35, 1., vOcc); reflectedLight.directDiffuse *= mix(.45, 1., vOcc); reflectedLight.directSpecular *= .3; reflectedLight.indirectSpecular *= .25;

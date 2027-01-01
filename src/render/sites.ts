@@ -6,13 +6,15 @@ import { S, sampleWorld } from '../world/elevation.ts';
 import { hash2 } from '../world/noise.ts';
 import { LANDMARKS, landmarkById } from '../world/landmarks.ts';
 import { walkHeight } from '../world/query.ts';
+import { TREE, puts as VALLEY, lamps as VALLEY_LAMPS, blocks, type Put as Placed } from '../world/valleySites.ts';
 import type { Assets } from './assets.ts';
+import { coarse, ready as simplifier } from './coarse.ts';
 
 /** model, offset east, offset south, turn, scale, lift above the ground */
 type Put = [model: string, dx: number, dz: number, yaw?: number, scale?: number, lift?: number];
 const PI = Math.PI;
 /** half sizes of solid models: x, z, height; models that are not listed can be walked through */
-const BODY: Record<string, [number, number, number]> = { house_a: [4.6, 3.6, 7], house_b: [4.5, 3.7, 9], med_a: [4, 3.4, 10], med_b: [3.4, 3, 7], med_c: [5.6, 4.2, 14], guild: [10, 7, 20], elven_hall: [11, 5.5, 14], elven_tower: [3.6, 3.6, 35], tower: [3, 3, 15], well: [1.2, 1.2, 1.2], fountain: [3.6, 3.6, 1.2], stall: [2.2, 1.1, 2.6], cargo: [2.4, 1, 1.8], qingyun_stele: [0.9, 0.5, 4.8], elven_cathedral: [30, 12, 38], qingyun_lantern: [0.5, 0.5, 2] };
+const BODY: Record<string, [number, number, number]> = { house_a: [4.6, 3.6, 7], house_b: [4.5, 3.7, 9], med_a: [4, 3.4, 10], med_b: [3.4, 3, 7], med_c: [5.6, 4.2, 14], guild: [10, 7, 20], elven_hall: [11, 5.5, 14], elven_tower: [3.6, 3.6, 35], tower: [3, 3, 15], well: [1.2, 1.2, 1.2], fountain: [3.6, 3.6, 1.2], stall: [2.2, 1.1, 2.6], cargo: [2.4, 1, 1.8], qingyun_stele: [0.9, 0.5, 4.8], elven_cathedral: [30, 12, 38], qingyun_lantern: [0.5, 0.5, 2], barn: [4.6, 4.2, 7], wizard_tower: [7, 7, 120], wall: [3, 0.9, 6], fence: [1.5, 0.2, 1.4] };
 
 const row = (m: string, n: number, x0: number, z0: number, dx: number, dz: number, yaw: number): Put[] => Array.from({ length: n }, (_, i): Put => [m, x0 + dx * i, z0 + dz * i, yaw]);
 const gate = (yaw = 0): Put[] => [['portal', 0, 0, yaw]];
@@ -45,22 +47,40 @@ const SITES: Record<string, Put[]> = {
 const RANGE: Record<string, number> = { FROZEN_PALACE_001: 3200, HEAVENS_GATE_001: 2200, AURORA_ISLE_001: 1700, LUMINA_VILLAGE_001: 1100 };
 const FLOATING = new Set(['CLOUDSTEP_ISLE_001', 'WHITE_CRANE_ISLE_001', 'HEAVENS_GATE_001', 'STARLIT_GARDEN_001', 'MOONROOT_ISLE_001', 'AURORA_ISLE_001']);
 
-interface Site { id: string; x: number; y: number; z: number; puts: Put[]; range: number; group?: THREE.Group; state: 'far' | 'loading' | 'here' }
+interface Site { id: string; x: number; y: number; z: number; puts: Placed[]; range: number; /** reach of the buildings around the middle */ r: number; group?: THREE.Group; swap?: { m: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry }[]; state: 'far' | 'loading' | 'here' }
+/** buildings of the valley that are seen from far away and load on their own */
+const TALL: Record<string, number> = { world_tree: 2600, elven_cathedral: 2000, elven_stair: 1500, elven_throne: 1300, wizard_tower: 2200 };
 
 /** Buildings and monuments. Each settlement is merged to one mesh per material the first time it comes into range. */
 export class Sites {
-  private sites: Site[] = []; private root: THREE.Object3D; private a: Assets; private q: Quality; private clock = 1; private pillars: { lod: THREE.InstancedMesh[][]; at: { m: THREE.Matrix4; x: number; y: number; z: number; kind: number }[] } | undefined; private lights: { p: THREE.Vector3; c: number }[] = []; private lamps: THREE.PointLight[] = [];
+  private sites: Site[] = []; private root: THREE.Object3D; private a: Assets; private q: Quality; private clock = 1; private pillars: { lod: THREE.InstancedMesh[][]; at: { m: THREE.Matrix4; x: number; y: number; z: number; kind: number }[] } | undefined; private lights: { p: THREE.Vector3; c: number; always: boolean; power: number }[] = []; private lamps: THREE.PointLight[] = [];
 
   constructor(root: THREE.Object3D, a: Assets, q: Quality, chunks: ChunkManager) {
     this.root = root; this.a = a; this.q = q;
     for (const [id, all] of Object.entries(SITES)) {
       const puts = all.filter((p) => p[0] !== 'barnless'), l = landmarkById.get(`LANDMARK_${id}`)!, solids: Solid[] = [];
-      for (const [m, dx, dz, yaw = 0, s = 1, lift = 0] of puts) { const b = BODY[m], x = l.x + dx, z = l.z + dz, y = FLOATING.has(id) ? l.y : walkHeight(x, z); if (b) solids.push({ x, z, r: b[0] * s, hz: b[1] * s, yaw, y0: y + lift - 3, y1: y + lift + b[2] * s }); if (/lantern|lamp|portal/.test(m)) this.lights.push({ p: new THREE.Vector3(x, y + lift + 3.2 * s, z), c: m === 'portal' ? 0x58e0ff : 0xffb060 }); }
-      chunks.addSolids(solids); this.sites.push({ id, x: l.x, y: l.y, z: l.z, puts, range: RANGE[id] ?? 850, state: 'far' });
+      for (const [m, dx, dz, yaw = 0, s = 1, lift = 0] of puts) { const b = BODY[m], x = l.x + dx, z = l.z + dz, y = FLOATING.has(id) ? l.y : walkHeight(x, z); if (b) solids.push({ x, z, r: b[0] * s, hz: b[1] * s, yaw, y0: y + lift - 3, y1: y + lift + b[2] * s }); if (/lantern|lamp|portal/.test(m)) this.lights.push({ p: new THREE.Vector3(x, y + lift + 3.2 * s, z), c: m === 'portal' ? 0x58e0ff : 0xffb060, always: m === 'portal', power: 1 }); }
+      chunks.addSolids(solids); this.sites.push({ id, x: l.x, y: l.y, z: l.z, puts: puts.map(([model, dx, dz, yaw = 0, scale = 1, lift = 0]) => ({ model, x: l.x + dx, z: l.z + dz, y: (FLOATING.has(id) ? l.y : walkHeight(l.x + dx, l.z + dz)) + lift, yaw, scale })), range: RANGE[id] ?? 850, r: 60, state: 'far' });
     }
+    this.valley(chunks);
     const t = landmarkById.get('LANDMARK_WORLD_TREE_001')!, s = landmarkById.get('LANDMARK_SWORD_MOUNTAIN_001')!; chunks.addSolids([{ x: t.x, z: t.z, r: 20, y0: 250, y1: 420 }, { x: s.x, z: s.z, r: 72, hz: 34, yaw: 0.5, y0: s.y - 60, y1: s.y + 330 }]);
     this.pillars = { lod: [], at: this.karst(chunks) };
     for (let i = 0; i < (q.tier === 'low' ? 2 : 5); i++) { const l = new THREE.PointLight(0xffb060, 0, 26, 1.5); this.lamps.push(l); root.add(l); }
+  }
+
+  /** the buildings of Jade Spirit Valley, in squares of 128 m */
+  private valley(chunks: ChunkManager) {
+    const cells = new Map<string, Placed[]>(), solids: Solid[] = [];
+    for (const p of VALLEY) {
+      const b = BODY[p.model], s = p.scale, c = Math.cos(p.yaw), q = Math.sin(p.yaw);
+      if (p.model === 'elven_cathedral') solids.push({ x: p.x, z: p.z - 4, r: 34, hz: 12, yaw: 0, y0: p.y - 3, y1: p.y + 30 }); else if (b) solids.push({ x: p.x, z: p.z, r: b[0] * s, hz: b[1] * s, yaw: p.yaw, y0: p.y - 3, y1: p.y + b[2] * s });
+      // gates have a way through
+      if (p.model === 'gatehouse') for (const e of [-1, 1]) solids.push({ x: p.x + c * 4.4 * e, z: p.z - q * 4.4 * e, r: 2.3, hz: 3, yaw: p.yaw, y0: p.y - 2, y1: p.y + 20 });
+      const k = TALL[p.model] ? p.model : `${Math.floor(p.x / 128)},${Math.floor(p.z / 128)}`, l = cells.get(k); if (l) l.push(p); else cells.set(k, [p]);
+    }
+    solids.push({ x: TREE.x, z: TREE.z, r: 24, y0: TREE.y - 30, y1: TREE.y + 40 }); for (const b of blocks) solids.push({ x: b.x, z: b.z, r: b.w / 2, hz: b.d / 2, yaw: 0, y0: b.y - 5, y1: b.y + b.h / 2 - 1 }); chunks.addSolids(solids);
+    for (const [k, puts] of cells) { const n = puts.length, x = puts.reduce((a, p) => a + p.x, 0) / n, z = puts.reduce((a, p) => a + p.z, 0) / n, far = TALL[k]; this.sites.push({ id: `valley ${k}`, x, y: puts[0].y, z, puts, range: far ?? 800, r: far ? 50 : Math.max(...puts.map((p) => Math.hypot(p.x - x, p.z - z))) + 8, state: 'far' }); }
+    for (const l of VALLEY_LAMPS) this.lights.push({ p: new THREE.Vector3(l.x, l.y, l.z), c: l.color, always: !!l.always, power: Math.min(2, l.power / 20) });
   }
 
   /** karst pillars of the celestial realm, on a seeded grid, away from roads, water and settlements */
@@ -109,15 +129,15 @@ export class Sites {
 
   private async load(s: Site) {
     s.state = 'loading'; const by = new Map<string, THREE.BufferGeometry[]>(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    try { for (const [model, dx, dz, yaw = 0, k = 1, lift = 0] of s.puts) { const parts = await this.a.parts(`models/architecture/${model}`), x = s.x + dx, z = s.z + dz; m.compose(new THREE.Vector3(dx, (FLOATING.has(s.id) ? s.y : walkHeight(x, z)) + lift, dz), q.setFromAxisAngle(up, yaw), new THREE.Vector3(k, k, k)); for (const [n, g] of parts) { const flat = g.index ? g : g; (by.get(n) ?? by.set(n, []).get(n)!).push(flat.applyMatrix4(m)); } } } catch (e) { console.warn('site', s.id, e); s.state = 'here'; return; }
-    const group = new THREE.Group(); group.position.set(s.x, 0, s.z); for (const [n, l] of by) { const g = mergeGeometries(l); if (!g) { console.warn('cannot merge', s.id, n); continue; } const mesh = new THREE.Mesh(g, this.a.materials[n] ?? this.a.materials.stone); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); }
+    try { await simplifier; for (const { model, x, y, z, yaw, scale: k, swap } of s.puts) { const parts = await this.a.parts(`models/architecture/${model}`); m.compose(new THREE.Vector3(x - s.x, y, z - s.z), q.setFromAxisAngle(up, yaw), new THREE.Vector3(k, k, k)); for (const [src, g] of parts) { const n = swap?.[src] ?? src; for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'uv') g.deleteAttribute(a); (by.get(n) ?? by.set(n, []).get(n)!).push(g.applyMatrix4(m)); } } } catch (e) { console.warn('site', s.id, e); s.state = 'here'; return; }
+    const group = new THREE.Group(); s.swap = []; group.position.set(s.x, 0, s.z); for (const [n, l] of by) { const g = mergeGeometries(l); if (!g) { console.warn('cannot merge', s.id, n); continue; } const mesh = new THREE.Mesh(g, this.a.materials[n === 'stained' ? 'glow_warm' : n] ?? this.a.materials.stone); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); const far = coarse(g); if (far) s.swap.push({ m: mesh, near: g, far }); }
     s.group = group; s.state = 'here'; this.root.add(group);
   }
 
   update(dt: number, x: number, y: number, z: number, night: number) {
     this.clock += dt; if (this.clock < 0.3) return; this.clock = 0; const k = this.q.tier === 'low' ? 0.6 : 1;
-    for (const s of this.sites) { const d = Math.hypot(s.x - x, s.z - z); if (s.state === 'far' && d < s.range * k) void this.load(s); else if (s.group) { s.group.visible = d < s.range * k * 1.15; if (d > s.range * 2 + 1500) { s.group.removeFromParent(); s.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); s.group = undefined; s.state = 'far'; } } }
+    for (const s of this.sites) { const d = Math.hypot(s.x - x, s.z - z); if (s.state === 'far' && d < s.range * k) void this.load(s); else if (s.group) { s.group.visible = d < s.range * k * 1.15; const gap = Math.hypot(Math.max(0, d - s.r), Math.max(0, y - s.y - 40)); for (const w of s.swap!) w.m.geometry = gap > 70 * k ? w.far : w.near; if (d > s.range * 2 + 1500) { s.group.removeFromParent(); s.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); for (const w of s.swap!) { w.near.dispose(); w.far.dispose(); } s.group = undefined; s.state = 'far'; } } }
     const P = this.pillars!; if (P.lod.length) { for (const l of P.lod.flat()) l.count = 0; for (const p of P.at) { const d = Math.hypot(p.x - x, p.y - y, p.z - z); if (d > 4200 * k) continue; const im = P.lod[d < 420 * k ? 0 : 1][p.kind]; im.setMatrixAt(im.count++, p.m); } for (const l of P.lod.flat()) l.instanceMatrix.needsUpdate = true; }
-    const near = this.lights.map((l) => ({ l, d: Math.hypot(l.p.x - x, l.p.y - y, l.p.z - z) })).filter((e) => e.d < 90).sort((a, b) => a.d - b.d); this.lamps.forEach((l, i) => { const e = near[i]; l.intensity = e ? (e.l.c === 0x58e0ff ? 24 + 30 * night : 90 * night) * (1 - e.d / 90) : 0; if (e) { l.position.copy(e.l.p); l.color.setHex(e.l.c); } });
+    const near = this.lights.map((l) => ({ l, d: Math.hypot(l.p.x - x, l.p.y - y, l.p.z - z) })).filter((e) => e.d < 90).sort((a, b) => a.d - b.d); this.lamps.forEach((l, i) => { const e = near[i]; l.intensity = e ? (e.l.always ? 24 + 30 * night : 90 * night * e.l.power) * (1 - e.d / 90) : 0; if (e) { l.position.copy(e.l.p); l.color.setHex(e.l.c); } });
   }
 }

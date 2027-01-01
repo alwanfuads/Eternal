@@ -8,7 +8,7 @@ import { DISC_R, islandTop, platforms, towers } from '../world/platforms.ts';
 import type { Assets } from './assets.ts';
 import { patch } from './air.ts';
 
-const LOOK: Record<Cave['def']['kind'], { rock: number; light: number; power: number }> = { stone: { rock: 0x77807c, light: 0x9fd8ff, power: 26 }, ice: { rock: 0x9cc6de, light: 0x7fd0ff, power: 34 }, magma: { rock: 0x4a3a36, light: 0xff6a22, power: 46 }, ruin: { rock: 0xa98a5e, light: 0xffb765, power: 40 }, bloom: { rock: 0x7d7a72, light: 0xff9fc4, power: 30 } };
+const LOOK: Record<Cave['def']['kind'], { rock: number; light: number; power: number }> = { stone: { rock: 0x77807c, light: 0x9fd8ff, power: 26 }, ice: { rock: 0x9cc6de, light: 0x7fd0ff, power: 34 }, magma: { rock: 0x4a3a36, light: 0xff6a22, power: 46 }, ruin: { rock: 0xa98a5e, light: 0xffb765, power: 40 }, bloom: { rock: 0x7d7a72, light: 0xff9fc4, power: 30 }, crystal: { rock: 0x8d8a80, light: 0x4fe6ff, power: 30 } };
 
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 /** world-sized texture coordinates for generated shapes, picked by the dominant axis */

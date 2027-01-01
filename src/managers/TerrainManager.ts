@@ -77,7 +77,7 @@ export class TerrainManager {
   }
   private finish(t: Tile, r: TileResult) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(r.position, 3)); g.setAttribute('cover', new THREE.BufferAttribute(r.cover, 4, true)); g.setAttribute('cover2', new THREE.BufferAttribute(r.cover2, 4, true)); g.setAttribute('tile', new THREE.BufferAttribute(r.tile, 3));
-    g.setIndex(r.holes ? cutIndex(this.index, r.holes) : this.index); t.min = r.min; t.max = r.max;
+    g.setIndex(r.holes ? cutIndex(this.index, r.holes, r.wall!) : this.index); t.min = r.min; t.max = r.max;
     g.boundingBox = new THREE.Box3(new THREE.Vector3(0, r.min, 0), new THREE.Vector3(t.size, r.max, t.size)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     const n = r.normals.length; (this.relief.image.data as Uint8Array).set(r.normals, t.layer * n); this.relief.addLayerUpdate(t.layer); this.relief.needsUpdate = true;
     const m = new THREE.Mesh(g, this.material); m.position.set(t.x, 0, t.z); m.receiveShadow = true; m.visible = false; m.updateMatrixWorld(); this.group.add(m); t.mesh = m; t.state = 'ready'; this.live.add(t);
@@ -93,4 +93,4 @@ function buildIndex() {
   for (let k = 0; k < 4; k++) for (let i = 0; i < RES; i++) { const a = ring(k, i), b = ring(k, i + 1), c = n * n + k * n + i; out.push(a, b, c, b, c + 1, c); }
   return new Uint16Array(out);
 }
-function cutIndex(index: THREE.BufferAttribute, holes: Uint32Array) { const s = new Set(holes), src = index.array, out: number[] = []; for (let i = 0; i < src.length; i += 6) { if (i / 6 < RES * RES && s.has(i / 6)) continue; for (let k = 0; k < 6; k++) out.push(src[i + k]); } return new THREE.BufferAttribute(new Uint16Array(out), 1); }
+function cutIndex(index: THREE.BufferAttribute, holes: Uint32Array, wall: Uint16Array) { const s = new Set(holes), src = index.array, out: number[] = []; for (let i = 0; i < src.length; i += 6) { if (i / 6 < RES * RES && s.has(i / 6)) continue; for (let k = 0; k < 6; k++) out.push(src[i + k]); } for (const k of wall) out.push(k); return new THREE.BufferAttribute(new Uint16Array(out), 1); }

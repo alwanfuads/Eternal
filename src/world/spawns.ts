@@ -21,14 +21,18 @@ const NPCS: [near: string, dx: number, dz: number, name: string, type: string, l
   ['FROSTGATE_001', 9, 9, 'Warden Xue', 'elf', 'Rivers up here are roads. Just do not stop to admire them.'],
   ['MOON_OASIS_001', 10, 12, 'Caravaner Idris', 'phoenix', 'There is a city below the sand. You can hear it when the wind stops.'],
   ['ASHEN_GATE_001', -10, 8, 'Sentinel Huo', 'phoenix', 'Stay off the red rivers. They are not as solid as they look.'],
+  ['JADE_VILLAGE_001', 4, 10, 'Miller Ansu', 'phoenix', 'We had this valley to ourselves, until the mountains moved and there was a road in the west.'],
+  ['ALDERMOOR_001', -6, 14, 'Guildmaster Rowan', 'elf', 'Swords left, spells right, complaints in the fountain. Welcome to Aldermoor.'],
+  ['EAST_BAY_HARBOR_001', 8, 12, 'Ferrywoman Mei', 'phoenix', 'The big ship sails in circles. Do not tell the captain.'],
+  ['WORLD_TREE_CITY_001', 9, 11, 'Archivist Ilen', 'elf', 'Our tree is a cutting of the one in the forest. She has opinions about her mother.'],
 ];
 export const NPC_LIST: Entity[] = NPCS.map(([near, dx, dz, name, type, line], i) => { const l = LANDMARKS.find((m) => m.id === `LANDMARK_${near}`)!; return { id: `npc-${i}`, kind: 'npc', name, type, x: l.x + dx, z: l.z + dz, roam: 0, speed: 0, phase: i * 1.7, scale: 1, line }; });
 
 const BEASTS: Record<number, [type: string, name: string, speed: number][]> = {
   0: [['wolf', 'Ridge Wolf', 1.6], ['stag', 'Jade Stag', 1.4]], 1: [['stag', 'Spirit Stag', 1.4], ['monitor', 'Moss Monitor', 1.2]], 2: [['stag', 'Blossom Stag', 1.4]],
-  3: [['wolf', 'Frost Wolf King', 1.8]], 4: [['monitor', 'Dune Monitor', 1.3]], 5: [['lizard', 'Flame Lizard', 1.5]],
+  3: [['wolf', 'Frost Wolf King', 1.8]], 4: [['monitor', 'Dune Monitor', 1.3]], 5: [['lizard', 'Flame Lizard', 1.5]], 6: [['stag', 'Jade Stag', 1.4], ['monitor', 'River Monitor', 1.2], ['wolf', 'Ridge Wolf', 1.6]],
 };
-const HERBS: Record<number, [type: string, name: string]> = { 0: ['jade', 'Cloud Jade'], 1: ['herb', 'Moonleaf'], 2: ['blossom', 'Heart Blossom'], 3: ['crystal', 'Frost Crystal'], 4: ['amber', 'Sun Amber'], 5: ['ember', 'Ember Stone'] };
+const HERBS: Record<number, [type: string, name: string]> = { 0: ['jade', 'Cloud Jade'], 1: ['herb', 'Moonleaf'], 2: ['blossom', 'Heart Blossom'], 3: ['crystal', 'Frost Crystal'], 4: ['amber', 'Sun Amber'], 5: ['ember', 'Ember Stone'], 6: ['herb', 'Spirit Herb'] };
 
 /** wild spawns of one chunk */
 export function chunkSpawns(cx: number, cz: number): Entity[] {
