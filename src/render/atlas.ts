@@ -1,3 +1,4 @@
+import { bytes, gunzip } from '../core/data.ts';
 import type { FogOfWarManager } from '../managers/FogOfWarManager.ts';
 import { C, caveSpaceOf, caves } from '../world/caves.ts';
 import { WORLD_HALF, WORLD_SIZE, type Layer } from '../world/constants.ts';
@@ -15,7 +16,7 @@ export class Atlas {
   constructor(limit: number, fog: FogOfWarManager) { this.limit = limit; this.fog = fog; }
   async load() { const r = await fetch(`${BASE}/map/atlas.webp`); if (!r.ok) throw new Error(`atlas: HTTP ${r.status}`); this.overview = await createImageBitmap(await r.blob()); this.version++; }
   /** coarse heights of the world, for the 3D map and the shore */
-  heights(): Promise<NavGrid> { return (this.nav ??= fetch(`${BASE}/map/nav.bin`).then(async (r) => { if (!r.ok || !r.body) throw new Error(`nav data: HTTP ${r.status}`); return unpackNav(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())); })); }
+  heights(): Promise<NavGrid> { return (this.nav ??= bytes(`${BASE}/map/nav.bin`).then(gunzip).then(unpackNav)); }
 
   /** terrain and mist; the caller draws markers on top */
   draw(c: CanvasRenderingContext2D, v: MapView, dpr: number, layer: Layer, detail = true) {

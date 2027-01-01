@@ -17,7 +17,7 @@ export function pickQuality(): Quality {
   const tier = [new URLSearchParams(location.search).get('q'), load<string>('eternal.quality')].find(isTier) ?? (coarse ? (memory >= 6 ? 'medium' : 'low') : 'high');
   return { tier, ...PRESETS[tier] };
 }
-export function changeQuality(t: Tier) { save('eternal.quality', t); const u = new URL(location.href); u.searchParams.delete('q'); location.replace(u); }
+export function changeQuality(t: Tier) { save('eternal.quality', t); const u = new URL(location.href); if (!u.searchParams.has('q')) { location.reload(); return; } u.searchParams.delete('q'); location.replace(u); }
 
 /** Lowers the render scale when frames take too long and raises it again slowly. */
 export class AdaptiveResolution {

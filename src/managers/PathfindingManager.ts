@@ -11,7 +11,7 @@ export class PathfindingManager {
     const w = new Worker(new URL('../workers/nav.worker.ts', import.meta.url), { type: 'module' });
     w.onmessage = (e: MessageEvent<{ id: number; plans?: Plan[]; error?: string }>) => { const q = this.waiting.get(e.data.id); this.waiting.delete(e.data.id); if (e.data.plans) q?.ok(e.data.plans); else q?.fail(new Error(e.data.error)); };
     w.onerror = (e) => { for (const q of this.waiting.values()) q.fail(new Error(e.message)); this.waiting.clear(); };
-    w.postMessage({ url: new URL(this.url, location.href).href });
+    w.postMessage({ url: new URL(this.url, document.baseURI).href });
     return w;
   }
   /** one answer per request, in the same order */

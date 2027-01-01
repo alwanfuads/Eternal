@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { bytes } from '../core/data.ts';
 import { G, patch } from './air.ts';
 
 export const BASE = `${import.meta.env.BASE_URL}assets`;
@@ -21,8 +22,8 @@ export class Assets {
   constructor(r: THREE.WebGLRenderer, aniso: number) { this.ktx = new KTX2Loader().setTranscoderPath(`${import.meta.env.BASE_URL}basis/`).detectSupport(r); this.aniso = Math.min(aniso, r.capabilities.getMaxAnisotropy()); this.gltf.setKTX2Loader(this.ktx); }
 
   private async track<T>(name: string, p: Promise<T>): Promise<T> { this.total++; try { return await p; } catch (e) { this.failed.push(name); throw e; } finally { this.onProgress(++this.done / this.total); } }
-  texture(name: string): Promise<THREE.CompressedTexture> { return this.track(name, this.ktx.loadAsync(`${BASE}/textures/${name}.ktx2`)); }
-  model(path: string): Promise<GLTF> { let m = this.models.get(path); if (!m) this.models.set(path, (m = this.track(path, this.gltf.loadAsync(`${BASE}/${path}.glb`)))); return m; }
+  texture(name: string): Promise<THREE.CompressedTexture> { return this.track(name, bytes(`${BASE}/textures/${name}.ktx2`).then((d) => new Promise<THREE.CompressedTexture>((ok, no) => this.ktx.parse(d.buffer, ok, no)))); }
+  model(path: string): Promise<GLTF> { let m = this.models.get(path); if (!m) this.models.set(path, (m = this.track(path, bytes(`${BASE}/${path}.glb`).then((d) => this.gltf.parseAsync(d.buffer, ''))))); return m; }
 
   /** material name → geometry in model space */
   async parts(path: string): Promise<Map<string, THREE.BufferGeometry>> {

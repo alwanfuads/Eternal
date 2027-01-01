@@ -1,11 +1,11 @@
+import { bytes, gunzip } from '../core/data.ts';
 import { unpackNav } from '../world/navgrid.ts';
 import { Planner } from '../world/path.ts';
 import type { RouteRequest } from '../managers/PathfindingManager.ts';
 
 let planner: Promise<Planner> | undefined;
 async function load(url: string) {
-  const r = await fetch(url); if (!r.ok || !r.body) throw new Error(`nav data: HTTP ${r.status}`);
-  return new Planner(unpackNav(new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())));
+  return new Planner(unpackNav(await gunzip(await bytes(url))));
 }
 let url = '';
 onmessage = async (e: MessageEvent<{ url: string } | { id: number; list: RouteRequest[] }>) => {

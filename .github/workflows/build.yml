@@ -19,8 +19,9 @@ jobs:
       - run: npm run build
       - uses: actions/upload-artifact@v4
         with: { name: web, path: dist, retention-days: 7 }
-  # an APK signed with the debug key of the runner, for testing only
+  # an APK signed with the debug key of the runner, for testing only; started by hand with Run workflow
   android:
+    if: github.event_name == 'workflow_dispatch'
     needs: web
     runs-on: ubuntu-latest
     steps:

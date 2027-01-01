@@ -20,6 +20,7 @@ Main bersama: buka Menu, isi alamat server, atau tambahkan `?server=ws://localho
 | --- | --- |
 | `npm test` | uji koordinat, terrain, landmark, rute, server (tanpa browser) |
 | `npm run build && npm run check` | memainkan hasil build di Chromium (butuh Playwright): `solo`, `map`, atau `online` bisa dijalankan sendiri |
+| `npm run page` | membuat `dist-page/`, versi untuk halaman artifact Claude (aset dikemas sebagai JSON, tanpa multiplayer) |
 | `npm run bake` | membuat ulang atlas peta dan grid navigasi. **Wajib setelah mengubah bentuk dunia di `src/world`**; uji `baked data` gagal bila lupa |
 
 ## Kendali
@@ -44,7 +45,11 @@ Parameter URL mode pengembang: `?dev&go&at=2500,-1700&heading=0&time=17&q=low` (
 npm run build && cd android && ./gradlew assembleRelease
 ```
 
-Workflow `.github/workflows/build.yml` menguji, membangun web, dan membuat APK uji sebagai artifact. Tidak ada yang dipublikasikan otomatis. Tanpa `ANDROID_KEYSTORE`, APK ditandatangani dengan kunci debug.
+Workflow `.github/workflows/build.yml` menguji dan membangun web. APK uji hanya dibuat bila workflow itu dijalankan manual (Actions > Build and test > Run workflow). Tanpa `ANDROID_KEYSTORE`, APK ditandatangani dengan kunci debug.
+
+## GitHub Pages
+
+`.github/workflows/pages.yml` menerbitkan game ke `https://alwanfuads.github.io/Eternal/` setiap ada perubahan di `main`. Sekali saja, pilih **Settings > Pages > Source: GitHub Actions**. Multiplayer tetap butuh server sendiri dengan alamat `wss://`.
 
 ## Dokumen
 
