@@ -9,7 +9,7 @@ import { chunkSpawns, type Entity } from '../world/spawns.ts';
 import type { PlantResult } from '../workers/terrain.worker.ts';
 import type { TerrainManager } from './TerrainManager.ts';
 
-export interface Solid { x: number; z: number; /** circle radius, or half size of a box */ r: number; hz?: number; yaw?: number; y0: number; y1: number }
+export interface Solid { x: number; z: number; /** circle radius, or half size of a box */ r: number; hz?: number; yaw?: number; y0: number; y1: number; /** what strikes bring out of it */ of?: 'tree' | 'rock' }
 export interface Chunk {
   id: string; cx: number; cz: number; /** north-west corner in the world */ x: number; z: number;
   region: RegionId; biome: string; /** lowest and highest ground */ min: number; max: number;
@@ -48,7 +48,7 @@ export class ChunkManager implements Obstacles {
     this.chunks.set(id, c);
     this.terrain.pool.add({ kind: 'plant', cx, cz, density: this.q.density }, () => (this.chunks.get(id) === c ? 1 + Math.hypot(mx - this.eye.x, mz - this.eye.z) / CHUNK : Infinity), (r) => {
       if (!r || this.chunks.get(id) !== c) return; const p = r as PlantResult; c.plants = p.species; c.min = p.min; c.max = p.max; c.entities = chunkSpawns(cx, cz);
-      for (const s in p.species) { const t = TRUNK[s]; if (!t) continue; const a = p.species[s]; for (let i = 0; i < a.length; i += PLANT) if (a[i + 4] > 0.5 || !s.startsWith('rock')) c.solids.push({ x: a[i], z: a[i + 2], r: t[0] * a[i + 4], y0: a[i + 1] - 2, y1: a[i + 1] + t[1] * a[i + 3] }); }
+      for (const s in p.species) { const t = TRUNK[s]; if (!t) continue; const a = p.species[s]; for (let i = 0; i < a.length; i += PLANT) if (a[i + 4] > 0.5 || !s.startsWith('rock')) c.solids.push({ x: a[i], z: a[i + 2], r: t[0] * a[i + 4], y0: a[i + 1] - 2, y1: a[i + 1] + t[1] * a[i + 3], of: s.startsWith('rock') ? 'rock' : 'tree' }); }
       c.state = 'ready'; this.onChange();
     });
   }
@@ -61,6 +61,13 @@ export class ChunkManager implements Obstacles {
   blocked(x: number, y: number, z: number): boolean {
     for (const s of this.built.get(worldToChunk(x, z).id) ?? []) { if (y > s.y1 || y < s.y0) continue; const dx = x - s.x, dz = z - s.z; if (s.hz === undefined) { if (Math.hypot(dx, dz) < s.r) return true; continue; } const c = Math.cos(s.yaw!), q = Math.sin(s.yaw!); if (Math.abs(dx * c - dz * q) < s.r && Math.abs(dx * q + dz * c) < s.hz) return true; }
     return false;
+  }
+
+  /** the tree or rock in front of somebody who looks along `yaw` */
+  within(p: Vec3, yaw: number, reach: number): Solid | undefined {
+    const { cx, cz } = worldToChunk(p.x, p.z), s = Math.sin(yaw), c = Math.cos(yaw); let best: Solid | undefined, near = reach;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const o of this.chunks.get(chunkId(cx + i, cz + j))?.solids ?? []) { if (!o.of || p.y > o.y1 || p.y + 1.7 < o.y0) continue; const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz), gap = d - o.r; if (gap < near && (dx * s + dz * c > d * 0.35 || gap < 0.3)) { near = gap; best = o; } }
+    return best;
   }
 
   resolve(p: Vec3, radius: number): boolean {

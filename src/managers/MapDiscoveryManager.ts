@@ -18,7 +18,7 @@ export class MapDiscoveryManager {
   constructor(bus: EventBus) {
     this.bus = bus;
     const s = load<SavedDiscovery>(KEY); if (s) try { this.known.load(s); } catch (e) { console.warn('saved map is unreadable, starting over', e); }
-    bus.on('position', (p) => this.step(p));
+    bus.on('position', (p) => { if (!this.asleep) this.step(p); });
     addEventListener('pagehide', () => this.store());
   }
   get online() { return this.remote; }
@@ -27,6 +27,8 @@ export class MapDiscoveryManager {
 
   /** the whole record as the server has it */
   adopt(s: SavedDiscovery) { this.store(); this.remote = true; this.known.load(s); this.bus.emit('discovery', { cells: [], sighted: [], reached: [] }); }
+  /** adds what an account remembers from other devices */
+  merge(s: SavedDiscovery) { if (this.remote) return; const d = new Discovery(); try { d.load(s); } catch { return; } const cells: number[] = []; for (let i = 0; i < d.cells.length * 8; i++) if (d.has(i) && !this.known.has(i)) cells.push(i); const delta = { cells, sighted: [...d.sighted], reached: [...d.reached] }; this.known.apply(delta); this.dirty = true; this.bus.emit('discovery', delta); }
   /** connection lost: go back to the record of this device */
   release() { if (!this.remote) return; this.remote = false; const s = load<SavedDiscovery>(KEY); if (s) this.known.load(s); this.bus.emit('discovery', { cells: [], sighted: [], reached: [] }); }
   fromServer(d: Delta) { if (!this.remote) return; this.known.apply(d); this.announce(d); }
@@ -37,6 +39,7 @@ export class MapDiscoveryManager {
     for (const id of d.sighted) { const l = landmarkById.get(id); if (l && !d.reached.includes(id)) this.bus.emit('landmark', { landmark: l, state: 'sighted' }); }
     this.bus.emit('discovery', d);
   }
+  /** nothing is discovered before the game begins */ asleep = true;
   update(dt: number) { this.clock += dt; if (this.clock > 5) { this.clock = 0; this.store(); } }
   private store() { if (this.dirty && !this.remote) { save(KEY, this.known.save()); this.dirty = false; } }
   /** development only */

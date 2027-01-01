@@ -14,8 +14,8 @@ export interface Saved { name: string; hero: string; at: Place; discovery: Saved
 export interface Store { load(token: string): Saved | undefined; save(token: string, s: Saved): void }
 interface Player { id: string; token: string; name: string; hero: string; at: Place; epoch: number; /** seconds of movement still allowed */ budget: number; last: number; known: Discovery; visited: number; cell: string; sees: Set<string>; send: (m: FromServer) => void; faults: number; dirty: boolean }
 
-const CELL = 256, HEROES = ['elf', 'phoenix'], MODES = ['foot', 'ride', 'fly'], MOVES = ['idle', 'walk', 'run', 'jump', 'fall', 'climb', 'swim', 'fly', 'ride'], REGROW = 240;
-const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const CELL = 256, HEROES = ['elf', 'phoenix', 'inosuke'], MODES = ['foot', 'ride', 'fly'], MOVES = ['idle', 'walk', 'run', 'jump', 'fall', 'climb', 'swim', 'fly', 'ride'], REGROW = 240;
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v), word = (v: unknown): v is string => typeof v === 'string' && /^\w{1,24}$/.test(v);
 const cellOf = (x: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
 export const START = (() => { const g = LANDMARKS.find((l) => l.category === 'portal' && l.region === 'celestial')!, x = g.x + 7, z = g.z + 11; return { x, y: walkHeight(x, z), z }; })();
 
@@ -45,7 +45,7 @@ export class World {
       // every metre costs time; a small debt is allowed for uneven clocks, a growing one is not
       const d = Math.hypot(m.x - p.at.x, m.z - p.at.z), best = (t: Record<Mode, number>) => Math.max(t[m.mode], t[p.at.mode]) * 1.08, cost = Math.max(d / best(MAX_SPEED), (m.y - p.at.y - d * 1.3) / best(MAX_RISE));
       if (p.budget - cost < -0.25) return this.fix(p, 'too fast'); p.budget -= Math.max(0, cost);
-      p.at = { x: m.x, y: m.y, z: m.z, h: m.h, mode: m.mode, mv: m.mv }; p.dirty = true; this.place(p); if (t - p.visited > 0.4) { p.visited = t; this.look(p); }
+      p.at = { x: m.x, y: m.y, z: m.z, h: m.h, mode: m.mode, mv: m.mv, ...(word(m.move) && { move: m.move, moveTime: num(m.moveTime) ? Math.max(0, Math.min(60, m.moveTime!)) : 0 }), ...(word(m.ride) && { ride: m.ride }), ...(word(m.pet) && { pet: m.pet }) }; p.dirty = true; this.place(p); if (t - p.visited > 0.4) { p.visited = t; this.look(p); }
     } else if (m.t === 'portal') {
       const to = landmarkById.get(String(m.to)), from = LANDMARKS.find((l) => l.category === 'portal' && Math.hypot(l.x - p.at.x, l.y - p.at.y, l.z - p.at.z) < l.radius + 6);
       if (!from || !to || to.category !== 'portal' || !p.known.reached.has(to.id)) return p.send({ t: 'error', reason: 'This gate does not answer you yet.' });

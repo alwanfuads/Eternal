@@ -25,7 +25,7 @@ const http = createServer((q, r) => {
 });
 const wss = new WebSocketServer({ server: http, maxPayload: 2048 });
 wss.on('connection', (ws) => {
-  let me: ReturnType<World['join']>, tokens = 40, last = Date.now(), alive = true; const wait = setTimeout(() => { if (!me) ws.close(); }, 8000);
+  let me: ReturnType<World['join']>, tokens = 40, last = Date.now(), alive = true; const wait = setTimeout(() => { if (!me) ws.close(); }, 25000);
   ws.on('pong', () => { alive = true; }); const beat = setInterval(() => { if (!alive) { ws.terminate(); return; } alive = false; ws.ping(); }, 20000);
   ws.on('message', (raw) => {
     const now = Date.now(); tokens = Math.min(40, tokens + ((now - last) / 1000) * 25); last = now; if (--tokens < 0) { ws.close(1008, 'too many messages'); return; }

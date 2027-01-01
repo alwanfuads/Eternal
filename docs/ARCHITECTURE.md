@@ -6,6 +6,8 @@ Prinsip: **satu fungsi elevasi, satu daftar landmark, satu transform peta.** Ter
 src/world     data dan matematika murni: tanpa three.js, tanpa DOM; dipakai client, worker, server, uji
 src/managers  modul bernama dari spesifikasi
 src/render    gambar 3D       src/ui   HUD
+src/heroes    hero asli: kit jurus, aktor, suara, wajah, kain
+src/game      tas, kerajinan, quest (aturan murni)     src/fx   efek jurus
 src/workers   terrain, rute, ubin peta
 src/core      event, pemain, input, kualitas
 src/net       protokol dan client     server/  server otoritatif
@@ -139,6 +141,24 @@ world.bus.on('landmark', ({ landmark, state }) => { if (state === 'reached') que
 world.way.toLandmark(world.registry.get('LANDMARK_WORLD_TREE_001')!);
 ```
 
-## P. Belum ada
+## P. Hero dan petualangan
 
-Pertarungan, quest, dungeon ber-instance, dan akun dengan login. Monster berkeliaran tetapi tidak menyerang. Kualitas belum diukur di ponsel sungguhan.
+`AdventureManager` memegang semua yang melekat pada hero; `WorldManager` tetap memegang dunianya.
+
+- `heroes/kit.ts` dan satu berkas per hero berisi jurus, emote, dan isyarat efek. `Actor` memainkannya dengan membaca tubuh pemain lewat antarmuka `Body`. Model, klip, dan suara tidak diubah.
+- `Avatar` = satu tubuh beserta tunggangan dan peliharaan. Kelas yang sama menggambar pemain lain.
+- Efek (`fx/spells.ts`) hidup di ruang render. Saat origin pindah, `shift` menggeser semuanya. Lingkaran dan retakan mengikuti bentuk tanah lewat `supportAt`.
+- Pengali kecepatan (item, sepatu, tunggangan) hanya ada di `Player.haste`, `swift`, `spring`, `pace`; batas tertingginya `BOOST` dan `SPRING` di `movement.ts`, yang juga dipakai server.
+- Menebang dan menambang: `ChunkManager.within` mencari pohon atau batu di depan hero, lima pukulan lalu beristirahat 150 detik.
+
+## Q. Akun dan pertemuan pemain (Supabase)
+
+`core/realm.ts` memanggil enam fungsi SQL. Kata sandi tidak pernah dikirim: client menurunkan kunci dengan PBKDF2 (600.000 putaran), database menyimpan bcrypt-nya. Token disimpan sebagai hash SHA-256 dan berlaku 90 hari.
+
+`realm_save` tidak percaya pada client: emas dan EXP dibatasi oleh waktu bermain dan quest, harga serta hadiah ada di tabel `realm.prices` dan `realm.quests`, ganti hero dibayar di server. `tests/realm.test.mjs` memastikan angkanya sama dengan `game/journey.ts`; ubah keduanya bersamaan, dengan migrasi baru.
+
+`realm_party` mempertemukan pemain yang login dan meneruskan surat WebRTC. Bila sambungan langsung gagal, posisi diteruskan lewat database dengan jeda. Jalur ini tidak memeriksa gerakan; untuk itu pakai server sendiri (bagian L). Bila alamat server diisi, pertemuan lewat akun dimatikan.
+
+## R. Belum ada
+
+Pertarungan dengan monster, dungeon ber-instance, dan pemulihan kata sandi. HP, MP, lapar, dan haus baru berupa tampilan. Kualitas belum diukur di ponsel sungguhan.

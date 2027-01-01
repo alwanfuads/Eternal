@@ -6,3 +6,4 @@ export async function bytes(url: string): Promise<Uint8Array<ArrayBuffer>> {
   if (!PAGE) return new Uint8Array(await r.arrayBuffer());
   const s = atob(((await r.json()) as [string])[0]), d = new Uint8Array(s.length); for (let i = 0; i < d.length; i++) d[i] = s.charCodeAt(i); return gunzip(d);
 }
+export async function json(url: string): Promise<unknown> { const r = await fetch(url); if (!r.ok) throw new Error(`${url.split('/').pop()}: HTTP ${r.status}`); return r.json(); }

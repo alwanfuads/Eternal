@@ -1,4 +1,5 @@
 import { load, save } from './storage.ts';
+export const isTouch = matchMedia('(pointer: coarse)').matches;
 export type Tier = 'high' | 'medium' | 'low';
 export interface Quality {
   tier: Tier; /** upper limit of the render scale */ pixelRatio: number; antialias: boolean; shadow: number; shadowRadius: number;

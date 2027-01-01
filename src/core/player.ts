@@ -24,6 +24,8 @@ export class Player {
   /** set for one frame */ jumped = false; landed = false;
   /** why the body was moved away from danger, read and cleared by the game */ rescued = '';
   private coyote = 0;
+  /** multipliers of items and gear, of the mount, and of a move that is being performed */ haste = 1; spring = 1; swift = 1; pace = 1;
+  /** water above the feet, negative on dry land */ depth = -1;
   obstacles?: Obstacles;
 
   /** `y` chooses between floors above one another; without it the open ground is used */
@@ -43,10 +45,10 @@ export class Player {
     let ix = input.x, iy = input.y; const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
     // forward is where the camera looks, right is 90° clockwise of it
     let dx = sx * iy - sz * ix, dz = sz * iy + sx * ix; const push = Math.min(1, il); if (push > 0.01) { const l = Math.hypot(dx, dz); dx /= l; dz /= l; } else dx = dz = 0;
-    const fly = this.mode === 'fly', wet = fluidAt(p.x, p.z), deep = wet && wet.fluid === 'water' && wet.depth > SWIM + 0.15 && p.y < wet.level - SWIM + 0.35 && this.layer === 'surface';
-    if (deep && this.mode === 'ride') this.mode = 'foot';
-    let speed = fly ? (input.run ? SPEED.flyFast : SPEED.fly) : deep ? SPEED.swim : this.mode === 'ride' ? (input.run ? SPEED.mount : SPEED.mount * 0.55) : input.run ? SPEED.run : SPEED.walk + (SPEED.run * 0.62 - SPEED.walk) * push;
-    speed *= push;
+    const fly = this.mode === 'fly', sink = this.mode === 'ride' ? 0.62 : SWIM, wet = fluidAt(p.x, p.z), deep = wet && wet.fluid === 'water' && wet.depth > SWIM + 0.15 && p.y < wet.level - sink + 0.35 && this.layer === 'surface';
+    this.depth = wet && wet.fluid === 'water' && this.layer === 'surface' ? wet.level - p.y : -1;
+    let speed = fly ? (input.run ? SPEED.flyFast : SPEED.fly) : deep && this.mode !== 'ride' ? SPEED.swim : this.mode === 'ride' ? (input.run ? SPEED.mount : SPEED.mount * 0.55) : input.run ? SPEED.run : SPEED.walk + (SPEED.run * 0.62 - SPEED.walk) * push;
+    speed *= push * (fly ? this.swift : this.mode === 'ride' ? this.swift * this.haste : this.haste * this.pace);
     let climbing = false;
     if (!fly && !deep && push && this.grounded && this.layer === 'surface') {
       const ahead = (walkHeight(p.x + dx * 0.8, p.z + dz * 0.8) - p.y) / 0.8;
@@ -58,8 +60,8 @@ export class Player {
 
     // vertical speed
     if (fly) { const lift = (input.jump ? 1 : 0) - (input.down ? 1 : 0), dive = push && iy > 0.3 ? Math.sin((pitch * Math.PI) / 180) * speed * iy : 0; v.y += (lift * 18 + dive - v.y) * (1 - Math.exp(-dt * 4)); }
-    else if (deep) { v.y += ((wet.level - SWIM - p.y) * 5 - v.y) * (1 - Math.exp(-dt * 9)); if (input.jump) v.y = Math.max(v.y, 2); }
-    else { this.coyote = this.grounded ? 0.12 : this.coyote - dt; if (input.jump && this.coyote > 0) { v.y = JUMP * (this.mode === 'ride' ? 1.15 : 1); this.grounded = false; this.coyote = 0; this.jumped = true; } else if (!this.grounded) v.y = Math.max(-55, v.y - GRAVITY * dt); }
+    else if (deep) { v.y += ((wet.level - sink - p.y) * 5 - v.y) * (1 - Math.exp(-dt * 9)); if (input.jump) v.y = Math.max(v.y, 2); }
+    else { this.coyote = this.grounded ? 0.12 : this.coyote - dt; if (input.jump && this.coyote > 0) { v.y = JUMP * this.spring * (this.mode === 'ride' ? 1.15 : 1); this.grounded = false; this.coyote = 0; this.jumped = true; } else if (!this.grounded) v.y = Math.max(-55, v.y - GRAVITY * dt); }
 
     // horizontal move in steps short enough not to skip a wall or a ledge
     const n = Math.min(8, Math.max(1, Math.ceil((Math.hypot(v.x, v.z) * dt) / 0.35)));

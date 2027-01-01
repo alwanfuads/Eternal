@@ -34,7 +34,7 @@ export class Hud {
   }
   private target(full = false) {
     const w = this.way.current, el = $('target'), g = this.nav.guidance, r = this.nav.route; el.hidden = !w; if (!w) return;
-    if (full || !el.firstChild) el.innerHTML = `<button class="x" data-do="x">Stop</button><h3>${esc(w.name)}</h3><div class="turn"><i></i><span></span></div><div class="num"></div>${this.nav.routes.filter((q) => q.plan.ok).length > 1 ? '<div class="row"><button class="btn" data-do="next"></button></div>' : ''}`;
+    if (full || !el.firstChild) el.innerHTML = `<button class="x" data-do="x">Stop</button><h3>${esc(w.name)}</h3><div class="turn"><i></i><span></span></div><div class="num"></div>${this.nav.routes.filter((q) => q.plan.ok).length > 1 ? '<div class="row"><button class="plate" data-do="next"></button></div>' : ''}`;
     const a = el.querySelector<HTMLElement>('.turn i')!, d = turn(this.cam.state.heading, g.next); a.style.transform = `rotate(${d.toFixed(0)}deg)`; set(el.querySelector('.turn span')!, `${metres(g.distance)}, ${Math.abs(g.vertical) < 3 ? 'level' : signed(g.vertical)}`);
     set(el.querySelector('.turn + .num')!, r ? `${metres(g.remaining)} by route, about ${clock(g.eta)}` : 'No route, direction only'); const b = el.querySelector('[data-do=next]'); if (b && r) set(b as HTMLElement, `Route: ${r.label}`);
   }

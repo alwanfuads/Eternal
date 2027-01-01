@@ -31,6 +31,15 @@ for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms && 'fogColor' in 
 export const fogUniforms = () => ({ fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 }, fogNear: { value: 1 }, fogFar: { value: 2 }, ...AIR });
 
 /** global numbers of patched materials */
-export const G = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uWind: { value: new THREE.Vector3(0.8, 0.6, 1) } };
+export const G = { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector2() }, uWind: { value: new THREE.Vector3(0.8, 0.6, 1) }, /** 0 by day, 1 at night */ uNight: { value: 0 } };
 export type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 export function patch<T extends THREE.Material>(m: T, key: string, fn: (s: Shader) => void): T { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, G); fn(s); }; m.customProgramCacheKey = () => key; return m; }
+
+/** small noise for effects */
+export const NOISE_GLSL = /* glsl */ `
+float jHash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float jNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
+  return mix(mix(jHash(i), jHash(i+vec2(1,0)), f.x), mix(jHash(i+vec2(0,1)), jHash(i+vec2(1,1)), f.x), f.y); }
+float jFbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*jNoise(p); p=p*2.03+17.1; a*=.5; } return s; }`;
+/** how custom colours reach the screen: the same curve as every other material */
+export const SCREEN_GLSL = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';

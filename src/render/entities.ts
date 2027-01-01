@@ -4,7 +4,10 @@ import type { Quality } from '../core/quality.ts';
 import { headingToYaw } from '../world/coords.ts';
 import { NPC_LIST, entityAt, type Entity } from '../world/spawns.ts';
 import type { Assets } from './assets.ts';
-import { Beast, Character, type Hero } from './character.ts';
+import { Character, type Motion } from '../heroes/character.ts';
+import { Beast } from './beast.ts';
+
+const STILL: Motion = { speed: 0, grounded: true, swimming: false, vy: 0, jumped: false, landed: false };
 
 export interface Live { e: Entity; x: number; y: number; z: number; heading: number; speed: number }
 const GEM: Record<string, number> = { jade: 0x5fd6a4, herb: 0x8fe07a, blossom: 0xff9cc2, crystal: 0x8fd8ff, amber: 0xffb84a, ember: 0xff5a26 };
@@ -29,7 +32,7 @@ export class Entities {
   private async spawn(e: Entity) {
     this.bodies.set(e.id, 'loading');
     try {
-      if (e.kind === 'npc') { const c = await Character.load(this.a, e.type as Hero); this.root.add(c.root); this.bodies.set(e.id, { kind: e.kind, root: c.root, step: (dt) => c.update(dt, { movement: 'idle', speed: 0, vy: 0 }), free: () => c.dispose() }); }
+      if (e.kind === 'npc') { const c = await Character.load(this.a, e.type, true); this.root.add(c.root); this.bodies.set(e.id, { kind: e.kind, root: c.root, step: (dt) => c.update(dt, STILL), free: () => { c.root.removeFromParent(); c.dispose(); } }); }
       else if (e.kind === 'monster') { const b = await Beast.load(this.a, e.type); b.root.scale.setScalar(e.scale); this.root.add(b.root); this.bodies.set(e.id, { kind: e.kind, root: b.root, step: (dt, l) => b.update(dt, l.speed), free: () => b.dispose() }); }
       else { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: GEM[e.type], emissive: GEM[e.type], emissiveIntensity: 0.7, roughness: 0.2 }); for (let i = 0; i < 5; i++) { const s = 0.3 + 0.12 * i, k = new THREE.Mesh(e.type === 'herb' || e.type === 'blossom' ? new THREE.SphereGeometry(0.1, 7, 5).translate(0, s * 1.3, 0) : new THREE.ConeGeometry(0.11, s * 1.7, 5).translate(0, s * 0.7, 0), m); k.rotation.set(0.35 * Math.sin(i * 2), i * 1.3, 0.35 * Math.cos(i * 2)); g.add(k); } g.scale.setScalar(e.scale); this.root.add(g); this.bodies.set(e.id, { kind: e.kind, root: g, step: () => {}, free: () => { g.removeFromParent(); m.dispose(); } }); }
     } catch (x) { console.warn('entity', e.id, x); }

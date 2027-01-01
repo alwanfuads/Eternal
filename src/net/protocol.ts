@@ -8,7 +8,7 @@ export const PROTOCOL = 1;
 /** snapshots per second, server → client */ export const TICK_HZ = 10;
 /** other players are sent within this distance, m */ export const INTEREST = 640;
 
-export interface Place { x: number; y: number; z: number; /** facing, degrees */ h: number; mode: Mode; mv: Movement }
+export interface Place { x: number; y: number; z: number; /** facing, degrees */ h: number; mode: Mode; mv: Movement; /** clip that is being performed and how far into it, s */ move?: string; moveTime?: number; /** ids of mount and pet */ ride?: string; pet?: string }
 export type FromClient =
   | { t: 'hello'; v: number; token?: string; name: string; hero: string }
   /** `epoch`: number of the last correction seen; moves made before it are ignored */
