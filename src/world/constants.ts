@@ -19,5 +19,8 @@ export const SKY_LIMIT = 2200;
 /** flying routes stay below this altitude */
 export const FLIGHT_CEILING = 1000;
 
+/** the whole map is open from the start: no mist, every place listed, every spirit gate answers. The server follows the same switch. */
+export const OPEN_WORLD: boolean = true;
+
 export type Layer = 'underground' | 'surface' | 'sky';
 export interface Vec3 { x: number; y: number; z: number }

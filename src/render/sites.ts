@@ -125,6 +125,8 @@ export class Sites {
   }
 
   /** number of places close to the point whose buildings are still on their way */
+  /** while the world is being entered only what is near is fetched, so that it has the line for itself */
+  reach = 500;
   waiting(x: number, z: number, reach = 500) { return this.sites.filter((s) => s.state === 'loading' && Math.hypot(s.x - x, s.z - z) < reach).length; }
 
   private async load(s: Site) {
@@ -136,7 +138,7 @@ export class Sites {
 
   update(dt: number, x: number, y: number, z: number, night: number) {
     this.clock += dt; if (this.clock < 0.3) return; this.clock = 0; const k = this.q.tier === 'low' ? 0.6 : 1;
-    for (const s of this.sites) { const d = Math.hypot(s.x - x, s.z - z); if (s.state === 'far' && d < s.range * k) void this.load(s); else if (s.group) { s.group.visible = d < s.range * k * 1.15; const gap = Math.hypot(Math.max(0, d - s.r), Math.max(0, y - s.y - 40)); for (const w of s.swap!) w.m.geometry = gap > 70 * k ? w.far : w.near; if (d > s.range * 2 + 1500) { s.group.removeFromParent(); s.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); for (const w of s.swap!) { w.near.dispose(); w.far.dispose(); } s.group = undefined; s.state = 'far'; } } }
+    for (const s of this.sites) { const d = Math.hypot(s.x - x, s.z - z); if (s.state === 'far' && d < Math.min(this.reach, s.range * k)) void this.load(s); else if (s.group) { s.group.visible = d < s.range * k * 1.15; const gap = Math.hypot(Math.max(0, d - s.r), Math.max(0, y - s.y - 40)); for (const w of s.swap!) w.m.geometry = gap > 70 * k ? w.far : w.near; if (d > s.range * 2 + 1500) { s.group.removeFromParent(); s.group.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); for (const w of s.swap!) { w.near.dispose(); w.far.dispose(); } s.group = undefined; s.state = 'far'; } } }
     const P = this.pillars!; if (P.lod.length) { for (const l of P.lod.flat()) l.count = 0; for (const p of P.at) { const d = Math.hypot(p.x - x, p.y - y, p.z - z); if (d > 4200 * k) continue; const im = P.lod[d < 420 * k ? 0 : 1][p.kind]; im.setMatrixAt(im.count++, p.m); } for (const l of P.lod.flat()) l.instanceMatrix.needsUpdate = true; }
     const near = this.lights.map((l) => ({ l, d: Math.hypot(l.p.x - x, l.p.y - y, l.p.z - z) })).filter((e) => e.d < 90).sort((a, b) => a.d - b.d); this.lamps.forEach((l, i) => { const e = near[i]; l.intensity = e ? (e.l.always ? 24 + 30 * night : 90 * night * e.l.power) * (1 - e.d / 90) : 0; if (e) { l.position.copy(e.l.p); l.color.setHex(e.l.c); } });
   }

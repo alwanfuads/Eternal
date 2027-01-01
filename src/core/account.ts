@@ -4,7 +4,7 @@ import type { SavedDiscovery } from '../world/discovery.ts';
 import { ask, REALM } from './realm.ts';
 
 /** what is kept for a player between visits */
-export interface State { x: number; y: number; z: number; yaw: number; hero: string; items: Record<string, number>; journey?: Saved; /** names of the places visited */ maps: string[]; discovery?: SavedDiscovery }
+export interface State { /** left out by the lobby, which knows no place */ x?: number; y?: number; z?: number; yaw?: number; hero: string; items: Record<string, number>; journey?: Saved; /** names of the places visited */ maps: string[]; discovery?: SavedDiscovery }
 /** kept on the device, one set per player */
 export type Own = Pick<State, 'hero' | 'items' | 'journey'>;
 export interface Stats { title: string; lv: number; exp: number; gold: number; point: number }

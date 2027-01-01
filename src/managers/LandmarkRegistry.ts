@@ -1,4 +1,5 @@
 import { bearing } from '../world/coords.ts';
+import { OPEN_WORLD } from '../world/constants.ts';
 import type { Landmark } from '../world/landmarks.ts';
 import { LANDMARKS, caveMouths, landmarkById } from '../world/landmarks.ts';
 import type { LandmarkState } from '../world/discovery.ts';
@@ -13,7 +14,9 @@ export class LandmarkRegistry {
   get(id: string) { return landmarkById.get(id); }
   state(l: Landmark): LandmarkState { return this.discovery?.known.state(l.id) ?? 'unknown'; }
   /** may be drawn on a map or chosen as a destination */
-  visible(l: Landmark) { return this.state(l) !== 'unknown'; }
+  visible(l: Landmark) { return OPEN_WORLD || this.state(l) !== 'unknown'; }
+  /** a spirit gate that answers */
+  open(l: Landmark) { return OPEN_WORLD || this.state(l) === 'reached'; }
   get known() { return LANDMARKS.filter((l) => this.visible(l)); }
   nearest(p: { x: number; y: number; z: number }) {
     let best: Landmark | undefined, d = Infinity;

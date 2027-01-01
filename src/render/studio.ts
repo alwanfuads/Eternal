@@ -1,173 +1,91 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { Assets } from './assets.ts';
-import type { Kit } from '../heroes/kit.ts';
 import { Character, type Motion } from '../heroes/character.ts';
-import { Companions } from './companions.ts';
+import type { Kit } from '../heroes/kit.ts';
 import { NOISE_GLSL, SCREEN_GLSL } from './air.ts';
+import { BASE, type Assets } from './assets.ts';
+import { Companions } from './companions.ts';
 
 const STILL: Motion = { speed: 0, grounded: true, swimming: false, vy: 0, jumped: false, landed: false };
-const rand = (i: number) => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
 
-/** The stage behind the menus: the hero among the stars in the lobby, and in front of a painted backdrop in the bag. No fog here, so the light of the valley does not reach it. */
+/**
+ * The hero on a stage of their own, for the lobby and for the bag. Heroes are fetched when they are shown. The lobby is a
+ * terrace above Jade Spirit Valley: one picture that moves, a disc of stone and a few lights, a dozen draw calls in all.
+ */
 export class Studio {
-  readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(30, 1, 0.1, 300);
-  /** turned by dragging */
-  turn = 0;
-  /** beside the hero in the lobby */
-  pet = '';
-  private with: Companions;
-  private space = new THREE.Group();
-  private backdrop: THREE.Mesh;
-  private pedestal: THREE.Mesh;
-  private time = { value: 0 };
-  private floating: { o: THREE.Object3D; y: number; k: number }[] = [];
-  private shown = 0;
-  private sun = new THREE.DirectionalLight(0xffffff, 3);
-  private rim = new THREE.DirectionalLight(0x7a8cff, 3);
-  private sky = new THREE.HemisphereLight(0xbfd4ff, 0x35408a, 1.6);
+  readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(20, 1, 1, 400);
+  /** the player turns the hero by dragging */ turn = 0; pet = '';
+  private time = { value: 0 }; private view = { value: new THREE.Vector4(1, 1, 0, 0) }; private heroes = new Map<number, Character>(); private shown = -1; private with: Companions; private own: { dispose(): void }[] = [];
+  private sun = new THREE.DirectionalLight(0xffe6c4, 3.2); private rim = new THREE.DirectionalLight(0x9fd8ff, 2); private sky = new THREE.HemisphereLight(0xdfeaff, 0x6a5a48, 2.2);
 
-  static async build(assets: Assets, kits: Kit[]) { return new Studio(assets, kits, await Promise.all(kits.map((k) => Character.load(assets, k.id, true)))); }
+  static async build(assets: Assets, kits: Kit[], kind: 'lobby' | 'bag') { const s = new Studio(assets, kits, kind); if (kind === 'lobby') await s.terrace(); else s.wall(); return s; }
 
-  private constructor(assets: Assets, private kits: Kit[], private heroes: Character[]) {
-    const { scene, space, sun } = this;
-    this.with = new Companions(scene, assets, () => 0);
-    sun.position.set(2.2, 4.5, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
-    Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 });
-    this.rim.position.set(-3, 3, -4);
-    scene.add(sun, this.rim, this.sky, space);
-    this.backdrop = this.dome(PAINT); this.pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0x1f6f78, roughness: 0.7 }));
-    this.pedestal.position.y = -0.03; this.pedestal.receiveShadow = true;
-    scene.add(this.backdrop, this.pedestal);
-    space.add(this.dome(SPACE), this.dragon());
-    this.ground(assets);
-    this.show(0);
+  private constructor(private assets: Assets, private kits: Kit[], kind: 'lobby' | 'bag') {
+    const { scene, sun, rim, sky } = this, lobby = kind === 'lobby'; this.with = new Companions(scene, assets, () => 0);
+    sun.position.set(2.2, 4.5, 5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02; Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.5, far: 14 });
+    rim.position.set(-3, 3, -4); if (lobby) { sun.position.set(-3.2, 4, 4.2); rim.color.set(0xffb878); rim.intensity = 5; rim.position.set(3, 2.6, -4); sky.intensity = 1.9; } else { sky.intensity = 2.6; rim.intensity = 1.5; rim.color.set(0x7a8cff); sun.intensity = 3; }
+    scene.add(sun, rim, sky); this.own.push(sun, rim, sky);
   }
 
-  /** hero by its place in the list of kits */
-  show(i: number, greet = false) {
-    this.heroes.forEach((h, k) => (k === i ? this.scene.add(h.root) : this.scene.remove(h.root)));
-    if (i !== this.shown) this.turn = 0;
-    this.shown = i;
-    if (greet) this.heroes[i].play(this.kits[i].emotes[1].clip);
+  /** hero by its place in the list of kits; the one on stage stays until the next is ready */
+  async show(i: number, greet = false) {
+    this.shown = i; if (!this.heroes.has(i)) { const c = await Character.load(this.assets, this.kits[i].id, true); if (this.dead) { c.dispose(); return; } this.heroes.set(i, c); }
+    if (this.shown !== i) return; this.turn = 0; this.heroes.forEach((h, k) => { if (k === i) this.scene.add(h.root); else this.scene.remove(h.root); }); if (greet) this.heroes.get(i)!.play(this.kits[i].emotes[1].clip);
   }
+  private get hero() { for (const h of this.heroes.values()) if (h.root.parent) return h; return undefined; }
 
   /** `spot`: where on the screen the hero stands, in pixels; without one it is the lobby */
   update(dt: number, width: number, height: number, spot?: DOMRect) {
-    const { camera: c, space } = this, lobby = !spot, hero = this.heroes[this.shown];
-    this.time.value += dt;
-    space.visible = lobby; this.backdrop.visible = this.pedestal.visible = !lobby;
-    this.sky.intensity = lobby ? 1.5 : 2.6; this.rim.intensity = lobby ? 4 : 1.5; this.sun.intensity = lobby ? 3.4 : 3;
-    hero.root.rotation.y = this.turn; hero.update(dt, STILL);
-    this.with.update(dt, { p: hero.root.position, yaw: this.turn, speed: 0, ride: '', pet: lobby ? this.pet : '' });
-    for (const f of this.floating) { f.o.position.y = f.y + Math.sin(this.time.value * 0.5 + f.k) * 0.16; f.o.rotation.y += dt * 0.05; }
-    const D = lobby ? 8 : 7, tall = lobby ? 1.8 / (width < height ? 0.34 : 0.47) : (2.05 * height) / Math.max(1, spot.height);
-    c.aspect = width / height; c.fov = (Math.atan(tall / 2 / D) * 360) / Math.PI;
-    c.position.set(0, lobby ? 1.5 : 1, D); c.lookAt(0, lobby ? 1.12 : 0.93, 0);
-    if (spot) c.setViewOffset(width, height, width / 2 - (spot.left + spot.width / 2), height / 2 - (spot.top + spot.height / 2), width, height); else c.clearViewOffset();
-    c.updateProjectionMatrix(); c.updateMatrixWorld();
+    const { camera: c, hero, view } = this; this.time.value += dt; view.value.set(width / height, c.aspect, this.turn, height);
+    if (hero) { hero.root.rotation.y = this.turn; hero.update(dt, STILL); this.with.update(dt, { p: hero.root.position, yaw: this.turn, speed: 0, ride: '', pet: spot ? '' : this.pet }); }
+    const tallScreen = width < height, D = spot ? 7 : 8, tall = spot ? (2.05 * height) / Math.max(1, spot.height) : 1.8 / (tallScreen ? 0.42 : 0.62); c.aspect = width / height; c.fov = (Math.atan(tall / 2 / D) * 360) / Math.PI;
+    c.position.set(0, spot ? 1 : 1.5, D); c.lookAt(0, spot ? 0.93 : tallScreen ? 0.72 : 0.86, 0);
+    if (spot) c.setViewOffset(width, height, width / 2 - (spot.left + spot.width / 2), height / 2 - (spot.top + spot.height / 2), width, height); else c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
 
-  private dome(fragment: string) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(140, 32, 20), new THREE.ShaderMaterial({ uniforms: { uTime: this.time }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; uniform float uTime;\n${NOISE_GLSL}\n${fragment}` }));
-    m.renderOrder = -10; m.frustumCulled = false;
-    return m;
+  private dead = false;
+  /** the models themselves belong to Assets */
+  dispose() { this.dead = true; this.with.remove(); for (const h of this.heroes.values()) { h.root.removeFromParent(); h.dispose(); } this.heroes.clear(); this.scene.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Points) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); } }); for (const o of this.own) o.dispose(); this.scene.clear(); }
+
+  private add<T extends THREE.Object3D>(o: T, order = 0) { o.renderOrder = order; this.scene.add(o); return o; }
+
+  private async terrace() {
+    const { own, time, view } = this, loader = new THREE.TextureLoader(), [photo, stone, bumps] = await Promise.all([loader.loadAsync(`${BASE}/ui/lobby.webp`), this.assets.texture('stone'), this.assets.texture('stone_n')]);
+    photo.generateMipmaps = false; photo.minFilter = THREE.LinearFilter; own.push(photo, stone, bumps); for (const t of [stone, bumps]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.setScalar(1.6); t.anisotropy = 4; t.needsUpdate = true; }
+    const img = photo.image as { width: number; height: number };
+    // the picture fills the screen whatever its shape and breathes slowly; light shafts and mist drift over it
+    const back = this.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      uniforms: { uPhoto: { value: photo }, uTime: time, uView: view, uShape: { value: img.width / img.height } }, depthTest: false, depthWrite: false,
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.5, 1.); }',
+      fragmentShader: `varying vec2 vU; uniform sampler2D uPhoto; uniform float uTime, uShape; uniform vec4 uView;\n${NOISE_GLSL}
+        void main(){ float z = .93 - .03 * sin(uTime * .09), k = uView.x / uShape; vec2 s = k > 1. ? vec2(1., 1. / k) : vec2(k, 1.), q = (vU - .5) * s * z + vec2(.5 + .012 * sin(uTime * .07) - uView.z * .006, .5 + (1. - s.y * z) * .12);
+          if (k < 1.) q.x += .06; vec3 c = texture2D(uPhoto, q).rgb; c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.12);
+          vec2 sun = vec2(.5 + (SUN_X - .5 - (k < 1. ? .06 : 0.)) / (s.x * z), .5 + (SUN_Y - .5) / (s.y * z)), d = (vU - sun) * vec2(uView.x, 1.); float a = atan(d.y, d.x), r = length(d);
+          float ray = jNoise(vec2(a * 7., uTime * .11)) * jNoise(vec2(a * 17. + 4., uTime * .17)); c += vec3(1., .72, .42) * (ray * exp(-r * 1.5) * .55 + exp(-r * 5.) * .30);
+          float fog = jFbm(vec2(vU.x * 2.6 * uView.x - uTime * .025, vU.y * 5. + uTime * .008)); c = mix(c, vec3(.96, .80, .66), smoothstep(.34, .0, vU.y) * smoothstep(.30, .78, fog) * .55);
+          c *= mix(.52, 1., smoothstep(-.06, .30, vU.y)) * (1. - .42 * smoothstep(.55, 1.1, length((vU - .5) * vec2(1.25, 1.)))); gl_FragColor = vec4(c, 1.); }`.replace('SUN_X', SUN[0].toFixed(3)).replace('SUN_Y', SUN[1].toFixed(3)),
+    })), -10); back.frustumCulled = false;
+    const rock = new THREE.MeshStandardMaterial({ map: stone, normalMap: bumps, color: 0xb9b4a6, roughness: 0.82 }), brass = new THREE.MeshStandardMaterial({ color: 0xd8a84a, metalness: 0.8, roughness: 0.34, emissive: 0x5a3608, emissiveIntensity: 0.6 });
+    for (const [r, h, y] of [[1.5, 0.16, 0], [1.86, 0.2, -0.16]] as const) { const m = this.add(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.02, h, 72), rock)); m.position.y = y - h / 2; m.receiveShadow = true; } const edge = this.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.016, 8, 96).rotateX(Math.PI / 2), brass)); edge.position.y = -0.004;
+    // engraved circles that glow, and the shadow under the feet for devices without real ones
+    const seal = this.add(new THREE.Mesh(new THREE.CircleGeometry(1.46, 72).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uTime: time }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: 'varying vec2 vP; void main(){ vP = position.xz / 1.46; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: `varying vec2 vP; uniform float uTime; float line(float d, float w){ return smoothstep(w, 0., abs(d)); }
+        void main(){ float r = length(vP), a = atan(vP.y, vP.x), g = line(r - .92, .012) + line(r - .70, .009) + line(r - .44, .008), t = uTime * .12; float n = abs(fract((a + t) * 24. / 6.2832) - .5); g += step(.74, r) * step(r, .88) * smoothstep(.06, .02, n) * .8; float m = abs(fract((a - t * 1.6) * 8. / 6.2832) - .5); g += step(.48, r) * step(r, .66) * smoothstep(.035, .0, m) * .9;
+          vec3 c = vec3(.30, 1., .80) * g * (.55 + .25 * sin(uTime * 1.4 - r * 5.)) + vec3(.10, .5, .42) * exp(-pow((r - .8) * 3.4, 2.)) * .22; gl_FragColor = vec4(c, .55 * exp(-r * r * 22.)); }` })), 1); seal.position.y = 0.006;
+    // motes of light rising around the hero
+    const n = 70, p = new Float32Array(n * 3), rnd = (i: number) => { const s = Math.sin(i * 127.1 + 3) * 43758.5453; return s - Math.floor(s); }; for (let i = 0; i < n; i++) p.set([(rnd(i) - 0.5) * 9, rnd(i + 0.3) * 4 - 0.6, (rnd(i + 0.6) - 0.5) * 6 - 0.6], i * 3);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); const motes = this.add(new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { uTime: time, uView: view }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'uniform float uTime; uniform vec4 uView; varying float vA; void main(){ vec3 q = position; float s = fract(sin(q.x * 91.7) * 437.); q.y = mod(q.y + .6 + uTime * (.05 + .10 * s), 4.) - .6; q.x += .25 * sin(uTime * (.2 + .3 * s) + q.z * 3.); vA = smoothstep(-.6, .2, q.y) * smoothstep(3.4, 2., q.y) * (.45 + .55 * sin(uTime * (1. + 2. * s) + s * 40.)); vec4 v = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v; gl_PointSize = (.006 + .012 * s) * uView.w * 2.4; }',
+      fragmentShader: 'varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vec3(1., .82, .5) * (exp(-r * r * 9.) + .25 * exp(-r * r * 2.5)) * max(vA, 0.) * smoothstep(1., .7, r), 1.); }' })), 5); motes.frustumCulled = false;
   }
 
-  private ground(assets: Assets) {
-    const { plaster: stone } = assets.materials, { space } = this;
-    const blue = new THREE.MeshStandardMaterial({ map: stone.map, normalMap: stone.normalMap, color: 0x2a5ad0, roughness: 0.8 }), slab = (w: number, h: number, d: number, x: number, y: number, z: number, turn = 0) => {
-      const g = new THREE.BoxGeometry(w, h, d, 1, 1, 1), uv = g.attributes.uv, n = g.attributes.normal;
-      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (Math.abs(n.getX(i)) > 0.5 ? d : w), uv.getY(i) * (Math.abs(n.getY(i)) > 0.5 ? d : h));
-      const m = new THREE.Mesh(g, blue); m.position.set(x, y - h / 2, z); m.rotation.y = turn; m.receiveShadow = m.castShadow = true; space.add(m);
-    };
-    slab(5.2, 0.9, 7, 0, 0, 0.8); slab(7.4, 0.5, 8.4, 0, -0.3, 1.2); slab(30, 0.5, 12, 0, -0.62, 2);
-    for (const s of [-1, 1]) { slab(2.4, 0.9, 1.6, s * 4.1, 0.55, -2.4, s * 0.12); slab(1.5, 0.5, 1.2, s * 3.6, 0.85, -2.7, s * 0.12); slab(2.9, 1.3, 1.8, s * 6.9, 0.9, -3.6, s * 0.2); slab(1.7, 0.7, 1.4, s * 6.2, 1.5, -4, s * 0.2); }
-
-    const rock = (r: number, seed: number) => {
-      const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position, v = new THREE.Vector3();
-      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const u = v.clone().divideScalar(r); let k = 1; for (let j = 0; j < 9; j++) { const n = new THREE.Vector3(rand(seed + j) - 0.5, rand(seed + j + 0.3) - 0.5, rand(seed + j + 0.6) - 0.5).normalize(), cut = 0.62 + 0.25 * rand(seed + j + 0.8), d = u.dot(n) * k; if (d > cut) k *= cut / d; } p.setXYZ(i, v.x * k, v.y * k * 1.35, v.z * k); }
-      g.computeVertexNormals(); return g;
-    };
-    const moss = new THREE.MeshStandardMaterial({ map: stone.map, normalMap: stone.normalMap, color: 0x2f6a62, roughness: 0.95, flatShading: true });
-    ([[-4.1, 2.35, -5, 1.05], [-2.55, 1.3, -7, 0.32], [3.3, 2.35, -4.6, 0.46], [6.2, 3.6, -5.5, 0.85], [-6.6, 3.6, -8, 0.6], [1.3, 1.5, -8, 0.3]] as const).forEach(([x, y, z, r], i) => { const m = new THREE.Mesh(rock(r, i * 17 + 5), moss); m.position.set(x, y, z); m.rotation.set(rand(i) * 0.6, rand(i + 9) * 6, rand(i + 4) * 0.6); space.add(m); this.floating.push({ o: m, y, k: i * 1.7 }); });
-
-    const coral = (seed: number, size: number) => {
-      const parts: THREE.BufferGeometry[] = [], grow = (at: THREE.Vector3, dir: THREE.Vector3, len: number, r: number, level: number) => {
-        const mid = at.clone().addScaledVector(dir, len * 0.5).add(new THREE.Vector3(rand(seed + parts.length) - 0.5, 0, rand(seed + parts.length + 0.5) - 0.5).multiplyScalar(len * 0.3)), end = at.clone().addScaledVector(dir, len);
-        parts.push(taper(new THREE.QuadraticBezierCurve3(at, mid, end), 6, 6, (t) => r * (1 - 0.42 * t)));
-        if (level) for (let i = 0; i < 3; i++) { const q = seed + parts.length * 3.1 + i; grow(end, dir.clone().add(new THREE.Vector3((rand(q) - 0.5) * 1.7, 0.25, (rand(q + 0.4) - 0.5) * 1.7)).normalize(), len * (0.6 + 0.25 * rand(q + 0.7)), r * 0.6, level - 1); }
-      };
-      grow(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), size, size * 0.13, 3);
-      return mergeGeometries(parts);
-    };
-    const tone = (color: number, emissive: number) => new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.35, roughness: 0.6 }), violet = tone(0x7a3cf0, 0x3a10a8), red = tone(0x8c3b3a, 0x3a0f1a);
-    ([[3.7, -0.3, 0.9, 0.42, violet], [4.4, -0.3, 1.7, 0.36, violet], [3.9, 0.85, -2.6, 0.3, violet], [5.2, -0.6, 0.6, 0.5, violet], [-2.95, -0.3, 0.7, 0.26, red], [-3.1, 0.85, -2.7, 0.26, violet]] as const).forEach(([x, y, z, s, m], i) => { const o = new THREE.Mesh(coral(i * 31 + 2, s), m); o.position.set(x, y, z); o.rotation.y = i * 2; o.castShadow = true; space.add(o); });
-
-    const blade = new THREE.ConeGeometry(0.028, 1, 4).translate(0, 0.5, 0), reeds = new THREE.InstancedMesh(blade, tone(0xd77ab8, 0x8a2f86), 420), t = new THREE.Object3D();
-    for (let i = 0; i < reeds.count; i++) { const far = i > 300; t.position.set(far ? -4.9 + 2 * rand(i) : -5.6 + 2.6 * rand(i), far ? 0.52 : -0.62, far ? -2.2 + 0.5 * rand(i + 0.5) : 0.6 + 2.4 * rand(i + 0.5)); t.rotation.set((rand(i + 0.2) - 0.5) * 0.5, 0, (rand(i + 0.8) - 0.5) * 0.7); t.scale.setScalar(far ? 0.3 : 0.7 + 0.6 * rand(i + 0.1)); t.updateMatrix(); reeds.setMatrixAt(i, t.matrix); }
-    reeds.frustumCulled = false; space.add(reeds);
-
-    const cap = new THREE.LatheGeometry([[0, 0.24], [0.2, 0.22], [0.42, 0.13], [0.55, 0], [0.5, -0.03], [0.1, 0.02], [0.08, 0.02], [0.1, -0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 28), shroom = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ color: 0xc23a34, roughness: 0.5, side: THREE.DoubleSide }));
-    shroom.position.set(-2.75, 1.2, -2.6); space.add(shroom);
-  }
-
-  /** a sky dragon coiling through the stars, far enough away to stay a silhouette with scales */
-  private dragon() {
-    const g = new THREE.Group(), skin = (scales: number) => new THREE.ShaderMaterial({
-      uniforms: { uTime: this.time, uScales: { value: new THREE.Vector2(scales, 20) } }, transparent: true, side: THREE.DoubleSide,
-      vertexShader: 'varying vec2 vU; varying vec3 vN, vP; void main(){ vU = uv; vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; gl_Position = projectionMatrix * p; }',
-      fragmentShader: `varying vec2 vU; varying vec3 vN, vP; uniform vec2 uScales; uniform float uTime;\n${NOISE_GLSL}
-        void main(){ vec3 n = normalize(vN), v = normalize(-vP); if (dot(n, v) < 0.) n = -n;
-          float plate = 1.; if (uScales.x > 0.) { vec2 q = vU * uScales; q.y += .5 * mod(floor(q.x), 2.); vec2 f = fract(q) - vec2(0., .5); float r = length(vec2(f.x * .92, f.y * 1.25)); plate = smoothstep(.02, .5, r) * (1. - .75 * smoothstep(.56, .66, r)) + .22; }
-          else plate = .55 + .6 * jFbm(vU * vec2(14., 9.));
-          float rim = pow(1. - max(dot(n, v), 0.), 2.2), key = max(dot(n, normalize(vec3(.35, .8, .5))), 0.);
-          vec3 c = mix(vec3(.035, .045, .26), vec3(.16, .20, .78), key * plate) + vec3(.38, .22, .85) * rim * .55 + vec3(.05, .16, .42) * plate * .35;
-          gl_FragColor = vec4(c * vec3(.30, .34, .40), .94);\n${SCREEN_GLSL}\n}`,
-    });
-    const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), body = new THREE.CatmullRomCurve3([v(0.6, 5.05, -17), v(2.2, 5.5, -17.6), v(4.6, 5.0, -17.4), v(8, 4.2, -16), v(12, 4.6, -15), v(17, 5.4, -15), v(24, 4, -16)]);
-    g.add(new THREE.Mesh(taper(body, 120, 36, (t) => 0.62 + 1.5 * Math.min(1, t * 1.7) ** 0.8), skin(64)));
-    // fins along the back
-    const fins: THREE.BufferGeometry[] = [];
-    for (let i = 2; i < 40; i++) { const t = i / 42, p = body.getPointAt(t), d = body.getTangentAt(t), r = 0.62 + 1.5 * Math.min(1, t * 1.7) ** 0.8, h = 0.5 + 0.5 * Math.min(1, t * 2), at = p.clone().add(v(0, r * 0.93, 0)); fins.push(taper(new THREE.QuadraticBezierCurve3(at, at.clone().add(v(0, h * 0.7, 0)).addScaledVector(d, 0.1), at.clone().add(v(0, h, 0)).addScaledVector(d, 0.75 * h + 0.3)), 5, 5, (k) => 0.2 * (1 - k) + 0.004)); }
-    const hide = skin(0), head = new THREE.Group(), add = (geo: THREE.BufferGeometry) => head.add(new THREE.Mesh(geo, hide)), tube = (pts: number[][], r0: number, r1: number, bulge = 0) => add(taper(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => v(x, y, z))), 18, 10, (t) => r0 + (r1 - r0) * t + bulge * Math.sin(Math.PI * t)));
-    g.add(new THREE.Mesh(mergeGeometries(fins), hide));
-    const lump = (x: number, y: number, z: number, sx: number, sy: number, sz: number, tilt = 0) => add(new THREE.SphereGeometry(1, 20, 14).applyMatrix4(new THREE.Matrix4().compose(v(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, tilt)), v(sx, sy, sz))));
-    // looks to the left; one unit is the length of the skull
-    lump(0, 0, 0, 0.85, 0.62, 0.62); lump(-0.95, -0.02, 0, 0.85, 0.34, 0.42, 0.1); lump(-1.62, -0.02, 0, 0.32, 0.30, 0.40); // skull, muzzle, nose
-    lump(-0.8, -0.72, 0, 0.85, 0.15, 0.34, 0.34); lump(-0.05, -0.42, 0, 0.5, 0.35, 0.5); lump(-1.7, 0.2, 0.2, 0.13, 0.12, 0.12); lump(-1.7, 0.2, -0.2, 0.13, 0.12, 0.12); // jaw, cheek, nostrils
-    for (const s of [-1, 1]) {
-      lump(-0.42, 0.42, s * 0.36, 0.42, 0.13, 0.16, -0.32); // brow
-      tube([[0.05, 0.45, s * 0.3], [0.7, 1.0, s * 0.55], [1.5, 1.15, s * 0.6], [2.35, 1.65, s * 0.7]], 0.17, 0.015); tube([[0.95, 1.1, s * 0.57], [1.35, 1.5, s * 0.75], [1.5, 1.95, s * 0.85]], 0.1, 0.01); // antlers
-      tube([[-1.7, -0.1, s * 0.3], [-2.2, -0.35, s * 0.6], [-2.5, -1.0, s * 0.8], [-2.1, -1.7, s * 0.9], [-1.3, -2.0, s * 0.9]], 0.05, 0.006); // whiskers
-      for (let i = 0; i < 9; i++) { const a = -1.15 + i * 0.27, l = 1.15 + 0.5 * rand(i * 3 + s); tube([[0.25, Math.sin(a) * 0.45, s * 0.42], [0.25 + Math.cos(a) * l * 0.6, Math.sin(a) * (0.5 + l * 0.45), s * 0.75], [0.35 + l * 1.25, Math.sin(a) * (0.45 + l * 0.75) + 0.1, s * 0.7]], 0.16, 0.006, 0.03); } // mane
-      for (let i = 0; i < 7; i++) { const x = -1.72 + i * 0.2, h = i === 1 ? 0.34 : 0.17; tube([[x, -0.2, s * (0.24 + i * 0.012)], [x + 0.03, -0.2 - h, s * (0.25 + i * 0.012)]], 0.045, 0.004); if (i) tube([[x + 0.12, -0.86 + i * 0.07, s * 0.24], [x + 0.1, -0.7 + i * 0.07, s * 0.25]], 0.035, 0.004); } // teeth
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.9, 3) })); eye.position.set(-0.58, 0.24, s * 0.42); eye.scale.set(1.4, 0.7, 0.6); head.add(eye);
-    }
-    head.position.set(-0.15, 4.95, -16.9); head.rotation.set(0.05, 0.32, 0.06); head.scale.setScalar(1.28); g.add(head); g.position.y = -0.95;
-    return g;
+  /** painted wall behind the hero in the bag */
+  private wall() {
+    const back = this.add(new THREE.Mesh(new THREE.SphereGeometry(140, 32, 20), new THREE.ShaderMaterial({ uniforms: { uTime: this.time }, side: THREE.BackSide, depthWrite: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec3 vD; uniform float uTime;\n${NOISE_GLSL}\n${PAINT}` })), -10); back.frustumCulled = false;
+    const foot = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0x1f6f78, roughness: 0.7 }))); foot.position.y = -0.03; foot.receiveShadow = true;
   }
 }
-
-/** a tube whose radius depends on how far along it is */
-function taper(curve: THREE.Curve<THREE.Vector3>, along: number, around: number, radius: (t: number) => number) {
-  const g = new THREE.TubeGeometry(curve, along, 1, around, false), p = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
-  for (let i = 0; i <= along; i++) { curve.getPointAt(i / along, c); const r = radius(i / along); for (let j = 0; j <= around; j++) { const k = i * (around + 1) + j; v.fromBufferAttribute(p, k).sub(c).multiplyScalar(r).add(c); p.setXYZ(k, v.x, v.y, v.z); } }
-  g.computeVertexNormals();
-  return g;
-}
-
-const SPACE = /* glsl */ `
-float star(vec2 p, float n, float cut){ vec2 q = p * n, i = floor(q); float h = jHash(i); if (h < cut) return 0.; vec2 o = vec2(jHash(i + 7.1), jHash(i + 3.3)) * .7 + .15; float d = length(fract(q) - o); return smoothstep(.10, 0., d) * (.35 + .65 * jHash(i + 9.)) * (.7 + .3 * sin(uTime * 1.5 + h * 90.)); }
-void main(){ vec3 d = normalize(vD); vec2 p = d.xy / max(.25, -d.z);
-  float a = jFbm(p * 2.2 + 4.), b = jFbm(p * 4.6 + a * 2.6 + 11.), band = exp(-pow((p.y - .30 - .38 * (p.x - .35) + .28 * (a - .5)) * 3.2, 2.));
-  vec3 c = mix(vec3(.004, .006, .045), vec3(.012, .03, .19), smoothstep(-.3, .7, p.y + a * .5));
-  c += vec3(.03, .10, .55) * pow(b, 2.) * 1.3 + vec3(.24, .08, .62) * band * b * 1.25 + vec3(.55, .62, 1.) * pow(band * b, 3.) * 1.6; c = pow(c, vec3(1.25)) * vec3(.36, .38, .46);
-  vec2 q = mat2(.82, .57, -.57, .82) * (p - vec2(.60, .34)); q.y *= 2.7; float r = length(q), arm = .5 + .5 * cos(atan(q.y, q.x) * 2. - log(r + .02) * 5.5 - uTime * .05);
-  c += vec3(.55, .6, 1.2) * exp(-r * 15.) * 2.2 + vec3(.35, .3, .95) * exp(-r * 8.) * (.25 + arm) * .8; // a galaxy on the right
-  c += (star(p, 42., .93) * 1.8 + star(p + 3., 90., .92) * .8 + star(p + 7., 17., .965) * 3.) * vec3(.8, .88, 1.);
-  gl_FragColor = vec4(c, 1.);\n${SCREEN_GLSL}\n}`;
+/** place of the sun in public/assets/ui/lobby.webp, from the lower left corner */
+const SUN = [0.26, 0.895];
 
 const PAINT = /* glsl */ `
 void main(){ vec3 d = normalize(vD); vec2 p = d.xy / max(.25, -d.z);

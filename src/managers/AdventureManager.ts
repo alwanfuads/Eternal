@@ -1,14 +1,14 @@
 import * as THREE from 'three';
-import { Account, type State } from '../core/account.ts';
+import type { State } from '../core/account.ts';
 import { Soundscape } from '../core/audio.ts';
 import type { Action } from '../core/input.ts';
 import { load, save } from '../core/storage.ts';
 import { Spells, type RGB } from '../fx/spells.ts';
 import { haul, LASTING, PACE, Workshop } from '../game/craft.ts';
-import { Inventory, ITEMS, loot, MATERIALS, type Item } from '../game/inventory.ts';
-import { Journey, PETS, QUESTS, RIDES, type Deed } from '../game/journey.ts';
+import { ITEMS, loot, MATERIALS, type Item } from '../game/inventory.ts';
+import { PETS, QUESTS, RIDES, type Deed } from '../game/journey.ts';
 import { Actor, type Body } from '../heroes/actor.ts';
-import { KITS, kitOf, place } from '../heroes/index.ts';
+import { KITS, kitOf } from '../heroes/index.ts';
 import { Stage } from '../heroes/kit.ts';
 import { Voice } from '../heroes/voice.ts';
 import { Guests, type Friend } from '../net/guests.ts';
@@ -18,14 +18,12 @@ import { BASE } from '../render/assets.ts';
 import { Blossoms } from '../render/blossoms.ts';
 import { Court } from '../render/court.ts';
 import { Studio } from '../render/studio.ts';
-import { accountForm } from '../ui/account.ts';
 import { Bag } from '../ui/bag.ts';
 import { Controls } from '../ui/controls.ts';
 import { Craft } from '../ui/craft.ts';
 import { Hotbar } from '../ui/hotbar.ts';
 import { toast } from '../ui/hud.ts';
 import { image } from '../ui/icons.ts';
-import { CHANGE, Lobby } from '../ui/lobby.ts';
 import { Journal, type View } from '../ui/journal.ts';
 import { PartyPanel } from '../ui/party.ts';
 import { headingToYaw, yawToHeading } from '../world/coords.ts';
@@ -34,7 +32,7 @@ import { supportAt, walkHeight } from '../world/query.ts';
 import type { Solid } from './ChunkManager.ts';
 import type { WorldManager } from './WorldManager.ts';
 
-const HERO = 'eternal.hero', RAD = Math.PI / 180, PINK = [1, 0.45, 0.68] as const;
+const RAD = Math.PI / 180, PINK = [1, 0.45, 0.68] as const;
 /** light of a sword by tier; without a metal one the hero's own */
 const SHINE: (RGB | undefined)[] = [undefined, undefined, [0.6, 0.72, 0.9], [0.95, 0.97, 1], [1, 0.72, 0.2], [0.25, 0.95, 1]];
 const tint = (hex: string) => new THREE.Color(hex).toArray() as [number, number, number];
@@ -44,29 +42,28 @@ const ARTS: Action[] = ['art0', 'art1', 'art2', 'art3'];
 
 /**
  * The hero and everything that belongs to them: moves with their effects and voice, mount, pet, bag, workshop, quests,
- * account, lobby and the other players of the same world. The open world itself is the business of the WorldManager.
+ * and the other players of the same world. The open world itself is the business of the WorldManager.
  */
 export class AdventureManager {
-  readonly account = new Account(); readonly items = new Inventory(); readonly journey = new Journey(); readonly shop = new Workshop(this.items, this.journey); readonly sound: Soundscape; readonly spells: Spells; readonly stage: Stage; readonly blossoms: Blossoms; readonly court: Court; readonly guests = new Guests(walkHeight);
-  avatar!: Avatar; studio!: Studio; party!: Party; hero = 'elf'; /** the player has entered the world at least once */ entered = false;
-  private actor?: Actor; private voices = new Map<string, Voice>(); private controls!: Controls; private journal!: Journal; private bag!: Bag; private craft!: Craft; private hotbar!: Hotbar; private lobby!: Lobby; private company!: PartyPanel; private opened: Promise<void>; private describe: () => void = () => {};
-  private picked = 0; private pet = load<boolean>('eternal.pet') ?? true; private buffs: { item: Item; name: string; left: number; haste: number; spring: number }[] = []; private spent = new Map<Solid, { n: number; back: number }>(); private blow = 0; private rode = 0; private beat = 0; private time = 0; private wet = false; private ride = ''; private inside = new Set<string>(); private look = 0; private warned = 0; private origin = { x: 0, z: 0 };
+  readonly account; readonly items; readonly journey; readonly shop: Workshop; readonly sound: Soundscape; readonly spells: Spells; readonly stage: Stage; readonly blossoms: Blossoms; readonly court: Court; readonly guests = new Guests(walkHeight);
+  avatar!: Avatar; party!: Party; readonly hero: string; /** the player has entered the world at least once */ entered = false;
+  private actor?: Actor; private studio?: Studio; private voice?: Voice; private controls!: Controls; private journal!: Journal; private bag!: Bag; private craft!: Craft; private hotbar!: Hotbar; private company!: PartyPanel;
+  private pet = load<boolean>('eternal.pet') ?? true; private buffs: { item: Item; name: string; left: number; haste: number; spring: number }[] = []; private spent = new Map<Solid, { n: number; back: number }>(); private blow = 0; private rode = 0; private beat = 0; private time = 0; private wet = false; private ride = ''; private inside = new Set<string>(); private look = 0; private warned = 0; private origin = { x: 0, z: 0 };
   private body: Body;
 
   constructor(private w: WorldManager) {
+    const { account, items, journey, hero } = w.front; this.account = account; this.items = items; this.journey = journey; this.hero = hero; this.shop = new Workshop(items, journey);
     const { player, scene, coords, chunks, q } = w, render = new THREE.Vector3(), o = coords.origin; this.origin = { ...o };
     this.sound = new Soundscape({ ground: groundHeight, water: (x, z) => { const f = fluidAt(x, z); return f?.fluid === 'water' ? f.level : -Infinity; }, wood: (x, z) => forestDensity(x, z, sampleWorld(x, z), groundSlope(x, z)), hard: (x, z) => { sampleWorld(x, z); return S.roadD < 3 || S.pad > 0.6; }, falls: w.falls, sea: 0 });
     if (load<boolean>('eternal.muted')) this.sound.toggle();
     this.spells = new Spells(scene, q.tier !== 'low', (x, y, z) => supportAt(x + o.x, y, z + o.z).y); this.stage = new Stage(this.spells, this.sound, (k) => w.rig.shake(k)); this.blossoms = new Blossoms(coords.root, (x, y, z) => chunks.blocked(x, y, z)); this.court = new Court(coords.root, w.assets, chunks, q);
     const self = this; this.body = { p: render, v: player.velocity, get yaw() { return player.yaw; }, set yaw(v) { player.yaw = v; }, get motion() { return self.avatar.motion; }, get mount() { return player.mode !== 'foot'; }, get pace() { return player.pace; }, set pace(v) { player.pace = v; }, get depth() { return player.depth; } };
     w.bus.on('rebase', (n) => { const x = n.x - this.origin.x, z = n.z - this.origin.z; this.origin = { ...n }; this.spells.shift(x, z); this.actor?.shift(x, z); w.shiftFriends(x, z); });
-    this.opened = this.account.open();
   }
 
-  get lobbyOpen() { return this.lobby.open; }
-  /** the picture behind the lobby and the bag, or nothing while the world is shown */
-  get showing() { return this.lobby.open || this.bag.open; }
-  drawStudio(dt: number, r: THREE.WebGLRenderer) { const was = r.toneMappingExposure; this.studio.update(dt, innerWidth, innerHeight, this.lobby.open ? undefined : this.bag.stage.getBoundingClientRect()); r.toneMappingExposure = 0.79; r.render(this.studio.scene, this.studio.camera); r.toneMappingExposure = was; }
+  /** the bag shows the hero on a stage of their own, built when it is first opened */
+  get showing() { return this.bag.open && !!this.studio; }
+  drawStudio(dt: number, r: THREE.WebGLRenderer) { const s = this.studio!, was = r.toneMappingExposure; s.update(dt, innerWidth, innerHeight, this.bag.stage.getBoundingClientRect()); r.toneMappingExposure = 0.79; r.render(s.scene, s.camera); r.toneMappingExposure = was; }
   /** ids of the mount under the hero and of the pet, as other players should see them */
   get riding() { return this.ride; }
   get petId() { return this.pet ? this.journey.pet : ''; }
@@ -74,69 +71,50 @@ export class AdventureManager {
 
   // ---- building
   async build() {
-    const { w } = this, saved = load<string>(HERO); this.hero = kitOf(saved ?? '').id; this.picked = place(this.hero); const floor = (x: number, z: number) => supportAt(x, w.player.position.y + 1, z).y;
-    await Promise.all([Avatar.load(w.assets, this.hero, w.coords.root, floor, true).then((a) => { this.avatar = a; }), Studio.build(w.assets, KITS).then((s) => { this.studio = s; }), ...KITS.filter((k) => k.talk).map((k) => Voice.load(`${BASE}/heroes/${k.id}_`, this.sound).then((v) => this.voices.set(k.id, v), (e) => console.warn('voice', e)))]);
-    this.panels(); this.perform(); this.spells.prime();
+    const { w } = this, kit = kitOf(this.hero), floor = (x: number, z: number) => supportAt(x, w.player.position.y + 1, z).y;
+    await Promise.all([Avatar.load(w.assets, this.hero, w.coords.root, floor, true).then((a) => { this.avatar = a; }), kit.talk && Voice.load(`${BASE}/heroes/${kit.id}_`, this.sound).then((v) => { this.voice = v; }, (e) => console.warn('voice', e))]);
+    this.panels(); const { profile } = this.account; if (profile?.discovery) w.mapping.merge(profile.discovery); this.perform(); this.spells.prime();
   }
 
-  /** the hero of the moment gets an actor of their own */
-  private perform() { this.actor?.dispose(); const kit = kitOf(this.hero); this.actor = new Actor(kit, this.avatar.c, this.body, this.stage, this.w.scene, () => this.court.sage.distanceTo(_p.copy(this.w.player.position)) < 9, this.voices.get(kit.id)); this.actor.onStrike = () => { this.blow = 0.24; }; this.controls.hero(kit); this.refresh(); }
-  private async become(id: string) { this.hero = kitOf(id).id; save(HERO, this.hero); if (this.avatar.kit.id !== this.hero) { await this.avatar.wear(this.hero, true); } this.perform(); }
+  private perform() { const kit = kitOf(this.hero); this.actor = new Actor(kit, this.avatar.c, this.body, this.stage, this.w.scene, () => this.court.sage.distanceTo(_p.copy(this.w.player.position)) < 9, this.voice); this.actor.onStrike = () => { this.blow = 0.24; }; this.controls.hero(kit); this.refresh(); }
 
   private panels() {
-    const { w, items, journey, account } = this; this.controls = new Controls((a) => w.act(a)); this.journal = new Journal(journey, items); this.craft = new Craft(this.shop, items); this.bag = new Bag(items); this.hotbar = new Hotbar(items); this.lobby = new Lobby(KITS, account);
+    const { w, items, journey, account } = this; this.controls = new Controls((a) => w.act(a)); this.journal = new Journal(journey, items); this.craft = new Craft(this.shop, items); this.bag = new Bag(items); this.hotbar = new Hotbar(items);
     this.party = new Party({ ask: (r) => account.meet(r), ice: () => account.ice, facing: () => headingToYaw(w.rig.heading) + Math.PI, sound: this.sound, pose: () => this.pose() }); this.company = new PartyPanel(this.party, account, () => w.player.position); this.party.onNotice = (t) => toast(t);
     this.company.onGo = ({ pose: p }) => { if (p) w.jump({ x: p.x + 1.6, y: p.y + 0.3, z: p.z + 1.6 }, yawToHeading(p.yaw)); };
-    const pause = () => w.focus(); this.bag.onToggle = this.craft.onToggle = this.journal.onToggle = this.company.onToggle = pause;
+    const pause = () => w.focus(); this.bag.onToggle = (on) => { pause(); if (on && !this.studio) void Studio.build(w.assets, KITS, 'bag').then(async (s) => { await s.show(KITS.findIndex((k) => k.id === this.hero)); this.studio = s; }, (e) => console.warn('bag', e)); }; this.craft.onToggle = this.journal.onToggle = this.company.onToggle = pause;
     this.bag.onChange = () => { this.hotbar.draw(); this.journal.draw(); this.craft.draw(); }; this.bag.onUse = (i) => this.use(i); this.hotbar.onBag = () => w.act('bag'); this.hotbar.onPick = (i) => { if (this.bag.open) this.bag.pick(i); else if (w.input.enabled) this.bag.use(i); };
     journey.onChange = () => this.refresh(); journey.onLevel = (lv) => { toast(`Level ${lv}`); this.spells.mark('pillar', this.body.p.clone(), { size: 5, life: 1.6, color: [1, 0.8, 0.35] }); };
     this.craft.onMade = (r) => { this.sound.knock(0, 0.8); this.sound.chime(); this.did('craft'); if (r.gear) this.refresh(); };
     this.journal.onClaim = (q) => { if (q.item) items.add(...q.item); this.sound.chime(); }; this.journal.onBuy = () => this.sound.chime(); this.journal.places = () => [w.registry.all.filter((l) => w.registry.state(l) === 'reached').length, w.registry.all.length];
     this.journal.onGuide = (n) => { const l = w.registry.all.find((m) => m.name === n); if (l) w.way.toLandmark(l); };
-    this.lobby.onPick = (i) => { this.picked = i; this.studio.show(i, true); this.offer(); }; this.lobby.onChange = () => { if (KITS[this.picked].id !== this.hero && journey.pay(CHANGE)) { this.sound.chime(); void this.bind(this.picked); } };
-    this.lobby.onStart = () => { const own = place(account.hero); if (own >= 0 && this.picked !== own) { this.lobby.ask(this.picked, own); return; } if (own < 0 || KITS[this.picked].id !== this.hero) void this.bind(this.picked); this.enter(); };
-    let grip: number | undefined; for (const e of [w.renderer.domElement, this.bag.stage]) { e.addEventListener('pointerdown', (p) => { if (this.showing) { grip = p.clientX; e.setPointerCapture(p.pointerId); } }); e.addEventListener('pointermove', (p) => { if (grip !== undefined) { this.studio.turn += (p.clientX - grip) * 0.012; grip = p.clientX; } }); for (const n of ['pointerup', 'pointercancel'] as const) e.addEventListener(n, () => { grip = undefined; }); }
-    this.describe = accountForm(account, () => { void account.save(this.snapshot()); items.restore(); journey.restore(); this.party.leave(); account.signOut(); });
-    account.onChange = () => { this.restore(!document.body.classList.contains('playing')); this.describe(); if (account.name === undefined) this.party.leave(); this.company.draw(); };
+    let grip: number | undefined; for (const e of [w.renderer.domElement, this.bag.stage]) { e.addEventListener('pointerdown', (p) => { if (this.showing) { grip = p.clientX; e.setPointerCapture(p.pointerId); } }); e.addEventListener('pointermove', (p) => { if (grip !== undefined && this.studio) { this.studio.turn += (p.clientX - grip) * 0.012; grip = p.clientX; } }); for (const n of ['pointerup', 'pointercancel'] as const) e.addEventListener(n, () => { grip = undefined; }); }
+    w.front.onAccount = () => { const { profile, name } = account; if (profile?.discovery) w.mapping.merge(profile.discovery); if (name === undefined) this.party.leave(); this.refresh(); this.company.draw(); };
     addEventListener('visibilitychange', () => { if (document.hidden && this.entered) void account.save(this.snapshot()); });
   }
 
-  /** once everything is loaded: wait for the account, then open the lobby */
-  async welcome() {
-    // the world is drawn once behind the curtain, so that its shaders are ready when the player steps in
-    for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 40)).then(() => new Promise(requestAnimationFrame)); await Promise.race([this.opened, new Promise((r) => setTimeout(r, 12000))]); this.restore(true); this.describe(); this.company.draw(); this.lobby.show(true); this.offer(); this.studio.show(this.picked);
-  }
-  private enter() { this.lobby.show(false); this.sound.start(); const v = this.voices.get(this.hero), greet = () => this.actor?.greet(this.w.sky.time); if (v && !v.ready) void v.start().then(greet, (e) => console.warn('voice', e)); this.entered = true; this.w.start(); }
+  /** the curtain opens: sound, a greeting, and the account learns where the hero is */
+  enter() { this.sound.start(); const v = this.voice, greet = () => this.actor?.greet(this.w.sky.time); if (v && !v.ready) void v.start().then(greet, (e) => console.warn('voice', e)); this.entered = true; this.company.draw(); void this.account.save(this.snapshot()); }
   /** straight into the world, for developers */
-  skip() { this.restore(false); this.lobby.show(false); this.entered = true; }
-  private home() { void this.account.save(this.snapshot()); this.picked = place(this.hero); this.studio.show(this.picked); this.lobby.show(true); this.offer(); this.w.focus(); }
-  /** one account, one hero */
-  private async bind(i: number) { this.account.choose(KITS[i].id); await this.become(KITS[i].id); this.studio.show(i, true); this.offer(); void this.account.save(this.snapshot()); }
-  private offer() { this.lobby.draw(this.picked, place(this.account.hero), this.journey.stats); }
+  skip() { this.entered = true; }
 
   /** closes the panel on top; false when none was open */
   back() { if (this.craft.open) this.craft.toggle(false); else if (this.bag.open) this.bag.toggle(false); else if (this.journal.view) this.journal.toggle(); else if (this.company.open) this.company.toggle(false); else return false; return true; }
-  get busy() { return this.lobby.open || this.craft.open || this.bag.open || !!this.journal.view || this.company.open; }
+  get busy() { return this.craft.open || this.bag.open || !!this.journal.view || this.company.open; }
 
   // ---- progress
   did(deed: Deed, n?: number) { for (const q of this.journey.did(deed, n)) { this.sound.chime(); toast(`Quest complete: ${q.name}. Claim your reward under Quests.`); } }
   private refresh() {
-    const { stats } = this.journey, { shop, journey, account } = this; this.controls.player(stats, journey.progress, QUESTS.filter((q) => journey.ready(q)).length); this.bag.show({ equip: [...(account.profile?.equip ?? []), ...shop.worn], stats }); this.journal.draw(); this.craft.draw(); this.actor?.shine(SHINE[shop.tiers.sword]); this.offer(); this.studio.pet = journey.pet;
+    const { stats } = this.journey, { shop, journey, account } = this; this.controls.player(stats, journey.progress, QUESTS.filter((q) => journey.ready(q)).length); this.bag.show({ equip: [...(account.profile?.equip ?? []), ...shop.worn], stats }); this.journal.draw(); this.craft.draw(); this.actor?.shine(SHINE[shop.tiers.sword]);
   }
   snapshot(): State { const { player: p, registry, mapping } = this.w; return { x: p.position.x, y: p.position.y, z: p.position.z, yaw: p.yaw, hero: this.hero, items: this.items.all, journey: this.journey.all, maps: registry.all.filter((l) => registry.state(l) === 'reached').map((l) => l.name), discovery: this.w.net?.online ? undefined : mapping.known.save() }; }
-  /** continue where the account left off; what the server has counts more than this device */
-  private restore(move: boolean) {
-    const { profile: was, unsent, own, name } = this.account, at = was ? was.at : unsent, items = was?.items ?? own?.items, journey = was?.journey ?? own?.journey, h = place(this.account.hero ?? own?.hero);
-    if (name !== undefined) { if (items) this.items.restore(items); if (journey) this.journey.restore(journey); if (was?.discovery) this.w.mapping.merge(was.discovery); }
-    this.journey.account(was?.stats); if (move) { if (h >= 0) { this.picked = h; this.studio.show(h); if (KITS[h].id !== this.hero) void this.become(KITS[h].id); } if (at && Math.hypot(at.x, at.z) > 1) this.w.jump({ x: at.x, y: at.y + 0.1, z: at.z }, yawToHeading(at.yaw)); } this.offer();
-  }
 
   // ---- actions
   /** true when the action was one of these */
   act(a: Action): boolean {
     const me = this.actor; if (!me) return false; const art = ARTS.indexOf(a);
     if (a === 'hit') { me.attack(); this.did('strike'); } else if (art >= 0) { if (me.art(art)) this.did('art'); } else if (a === 'chat') me.chat(this.w.sky.time); else if (a.startsWith('mood')) me.express(Number(a.slice(4)));
-    else if (a === 'bag') this.bag.toggle(); else if (a === 'craft') this.craft.toggle(); else if (a === 'quest' || a === 'shop' || a === 'info') this.journal.toggle(a as View); else if (a === 'party') this.company.toggle(); else if (a === 'voice') void this.company.toggleVoice(); else if (a === 'home') this.home();
+    else if (a === 'bag') this.bag.toggle(); else if (a === 'craft') this.craft.toggle(); else if (a === 'quest' || a === 'shop' || a === 'info') this.journal.toggle(a as View); else if (a === 'party') this.company.toggle(); else if (a === 'voice') void this.company.toggleVoice(); else if (a === 'home') void this.w.home();
     else if (a === 'pet') { this.pet = !this.pet; save('eternal.pet', this.pet); toast(`${PETS[this.journey.pet].name} is ${this.pet ? 'with you' : 'resting'}.`); } else if (a === 'mute') { const off = this.sound.toggle(); save('eternal.muted', off); toast(off ? 'Sound off' : 'Sound on'); } else return false;
     return true;
   }

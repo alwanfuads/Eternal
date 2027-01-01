@@ -4,7 +4,7 @@ import { CLOSE } from './controls.ts';
 import { G, glyph } from './icons.ts';
 
 const OFF = `${G.mic}M4 4l16 16`;
-const VOICE: [Mode, string][] = [['off', 'Off'], ['near', `Nearby, ${NEAR} m`], ['party', 'Everybody']];
+const VOICE: [Mode, string][] = [['off', 'Off'], ['near', `Nearby, ${NEAR} m`], ['party', 'Everyone']];
 
 /** The button for the players online, the microphone button, the panel behind them and the names above the other players. */
 export class PartyPanel {
@@ -28,16 +28,16 @@ export class PartyPanel {
     v.id = 'voice'; v.className = 'soft'; v.title = 'Microphone (V)'; v.onclick = () => void this.toggleVoice();
     p.id = 'party'; p.className = 'veil z-30 hidden place-items-center [&.open]:grid'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Players online');
     p.innerHTML = `<section class="sheet flex max-h-[96dvh] w-[min(30rem,94vw)] flex-col gap-4 overflow-auto p-5 short:w-[min(44rem,94vw)] short:gap-3 short:px-5 short:py-3">
-      <header class="flex items-center justify-between gap-4"><h2 class="text-2xl">Players online</h2>${CLOSE}</header>
-      <div class="guest grid gap-3"><p>Log in to meet everybody who is online.</p><div class="flex gap-3"><button class="enter btn-main grow">Log in</button><button class="new btn grow">Register</button></div></div>
-      <div class="alone order-1 grid gap-3"><label class="flex min-h-10 items-center gap-3"><input type="checkbox" class="meets size-5 accent-[#4a9ccc]" />Meet everybody who is online</label>
+      <header class="flex items-center justify-between gap-4"><h2 class="text-2xl">Players Online</h2>${CLOSE}</header>
+      <div class="guest grid gap-3"><p>Sign in to play with everyone online.</p><div class="flex gap-3"><button class="enter btn-main grow">Sign In</button><button class="new btn grow">Create Account</button></div></div>
+      <div class="alone order-1 grid gap-3"><label class="flex min-h-10 items-center gap-3"><input type="checkbox" class="meets size-5 accent-[#4a9ccc]" />Appear online to all players</label>
 </div>
       <div class="together grid gap-4 short:grid-cols-2 short:gap-x-8">
         <div class="grid content-start gap-4 short:gap-2">
         <ul class="grid gap-2 short:gap-1"></ul></div>
-        <div class="grid content-start gap-4"><fieldset><legend class="mb-1.5 text-sm text-mist/80">Who hears your microphone</legend><div class="chip flex rounded-md p-1">${VOICE.map(([m, label]) => `<label class="contents"><input type="radio" name="voice" value="${m}" class="peer sr-only" /><span class="grid min-h-10 grow place-items-center rounded-md px-2 text-center text-sm font-medium text-mist/80 peer-checked:bg-celadon peer-checked:text-jade peer-focus-visible:outline-2 peer-focus-visible:outline-celadon">${label}</span></label>`).join('')}</div></fieldset></div></div>
+        <div class="grid content-start gap-4"><fieldset><legend class="mb-1.5 text-sm text-mist/80">Voice channel</legend><div class="chip flex rounded-md p-1">${VOICE.map(([m, label]) => `<label class="contents"><input type="radio" name="voice" value="${m}" class="peer sr-only" /><span class="grid min-h-10 grow place-items-center rounded-md px-2 text-center text-sm font-medium text-mist/80 peer-checked:bg-celadon peer-checked:text-jade peer-focus-visible:outline-2 peer-focus-visible:outline-celadon">${label}</span></label>`).join('')}</div></fieldset></div></div>
       <p role="alert" class="order-2 rounded-md bg-cinnabar/25 px-3 py-2 text-sm empty:hidden"></p>
-      <p class="hint order-3 text-sm text-mist/70">Players connect to each other directly and can see each other’s IP address. Turn off “Meet everybody” to play alone.</p></section>`;
+      <p class="hint order-3 text-sm text-mist/70">Players connect to each other directly and can see each other’s IP address. Turn off “Appear online” to play solo.</p></section>`;
     const $ = <T extends HTMLElement>(s: string) => p.querySelector<T>(s)!, main = (s: string) => () => document.querySelector<HTMLElement>(s)!.click();
     p.onclick = (e) => { if (e.target === p) this.toggle(false); };
     $('.close').onclick = () => this.toggle(false); $('.enter').onclick = main('#login'); $('.new').onclick = main('#register');
@@ -84,7 +84,7 @@ export class PartyPanel {
     $('ul').replaceChildren(row(`${account.name} (you)`, ''), ...party.mates.map((m) => {
       const b = document.createElement('button');
       b.className = 'btn min-h-9 px-3 text-sm'; b.textContent = m.muted ? 'Unmute' : 'Mute'; b.setAttribute('aria-label', `${b.textContent} ${m.name}`); b.onclick = () => { m.muted = !m.muted; this.draw(); };
-      const go = document.createElement('button'); go.className = 'go btn min-h-9 px-3 text-sm'; go.textContent = 'Go to'; go.setAttribute('aria-label', `Go to ${m.name}`); go.onclick = () => { this.toggle(false); this.onGo?.(m); };
+      const go = document.createElement('button'); go.className = 'go btn min-h-9 px-3 text-sm'; go.textContent = 'Join'; go.setAttribute('aria-label', `Join ${m.name}`); go.onclick = () => { this.toggle(false); this.onGo?.(m); };
       return row(m.name, this.state(m), ...(m.here && m.pose ? [go] : []), ...(m.connected ? [b] : []));
     }));
   }

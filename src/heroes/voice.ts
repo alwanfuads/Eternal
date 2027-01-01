@@ -14,7 +14,7 @@ export class Voice {
 
   private constructor(private lines: Map<string, Line>, private url: string, private sound: Soundscape) {
     if (Voice.box) return;
-    const box = (Voice.box = document.createElement('div')); box.id = 'caption'; box.setAttribute('role', 'status'); box.innerHTML = '<b lang="ja" class="text-xs font-normal opacity-75"></b><i hidden></i><span></span>';
+    const box = (Voice.box = document.createElement('div')); box.id = 'caption'; box.setAttribute('role', 'status'); box.innerHTML = '<span></span>';
     box.className = 'chip pointer-events-none fixed bottom-[calc(var(--b)+var(--lift)+46px)] left-1/2 grid w-max max-w-[min(420px,70vw)] -translate-x-1/2 translate-y-2 justify-items-center rounded-xl px-3 py-1 text-center text-sm text-balance opacity-0 transition duration-200 motion-reduce:transition-none touch:narrow:bottom-[calc(var(--b)+200px)] touch:short:max-w-[52vw] [&.show]:translate-y-0 [&.show]:opacity-100';
     document.body.append(box);
   }
@@ -40,7 +40,7 @@ export class Voice {
     this.last.set(key, l.id); this.stop(); this.until = performance.now() + l.len * 1000 + 250;
     const c = this.sound.ctx;
     if (this.buffer && c) { const s = (this.playing = new AudioBufferSourceNode(c, { buffer: this.buffer })); s.connect(new GainNode(c, { gain: 1.25 })).connect(this.sound.out); s.start(0, Math.max(0, l.at - 0.02), l.len + 0.08); }
-    const box = Voice.box!, [jp, ro, tr] = box.children; jp.textContent = l.jp; ro.textContent = l.ro; tr.textContent = l.tr;
+    const box = Voice.box!; box.lastElementChild!.textContent = l.tr;
     box.classList.add('show'); clearTimeout(Voice.timer); Voice.timer = setTimeout(() => box.classList.remove('show'), Math.max(1700, l.len * 1000 + 900));
     return l;
   }

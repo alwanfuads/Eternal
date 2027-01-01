@@ -17,7 +17,7 @@ interface Host {
 interface Note { turn: string; type: 'offer' | 'answer'; sdp: string }
 interface Postcard { type: 'pose'; pose: string }
 
-const PROBLEMS: Record<string, string> = { signed_out: 'Your session has ended. Log in again.', moved: 'You are playing on another device.' };
+const PROBLEMS: Record<string, string> = { signed_out: 'Your session has ended. Sign in again.', moved: 'You are playing on another device.' };
 /** open to everybody who is online; the next one is used when all seats are taken (see realm_party in supabase/migrations) */
 const WORLDS = [...'ABCDEFGHJKLM'].map((c) => `WORLD${c}`);
 /** ms without a direct connection until positions go through the account server instead, and the pause between two of them */

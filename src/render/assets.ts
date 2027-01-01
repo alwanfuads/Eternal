@@ -13,6 +13,13 @@ const BUILD: Record<string, { size: number; turn?: boolean; rough: number; from?
   wood: { size: 1.5, turn: true, rough: 0.72 }, woodDark: { size: 1.5, turn: true, rough: 0.68 }, plaster: { size: 3, rough: 0.9 }, roof: { size: 2.2, rough: 0.6 }, roofRed: { size: 2.6, rough: 0.75 }, stone: { size: 2.6, rough: 0.85 }, thatch: { size: 2, rough: 0.95 }, bark: { size: 1.4, rough: 0.95 }, paving: { size: 3.6, rough: 0.9, from: 'stone', tint: 0xd8cdb8 },
 };
 
+/** model files hold small integers (`tools/pack.mjs`); the world merges, bends and measures plain numbers */
+function floats(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = new THREE.BufferGeometry(); if (g.index) out.setIndex(g.index.clone());
+  for (const [name, a] of Object.entries(g.attributes)) { const n = a.itemSize, d = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) d[i * n + k] = a.getComponent(i, k); out.setAttribute(name, new THREE.BufferAttribute(d, n)); }
+  return out;
+}
+
 export class Assets {
   readonly materials: Record<string, THREE.MeshStandardMaterial> = {};
   readonly failed: string[] = [];
@@ -25,10 +32,18 @@ export class Assets {
   texture(name: string): Promise<THREE.CompressedTexture> { return this.track(name, bytes(`${BASE}/textures/${name}.ktx2`).then((d) => new Promise<THREE.CompressedTexture>((ok, no) => this.ktx.parse(d.buffer, ok, no)))); }
   model(path: string): Promise<GLTF> { let m = this.models.get(path); if (!m) this.models.set(path, (m = this.track(path, bytes(`${BASE}/${path}.glb`).then((d) => this.gltf.parseAsync(d.buffer, ''))))); return m; }
 
+  /** starts the count of `onProgress` again */
+  begin() { this.done = this.total = 0; }
+  /** gives back the memory of a model nobody shows any more; it can be loaded again */
+  free(path: string) {
+    const m = this.models.get(path); if (!m) return; this.models.delete(path);
+    void m.then(({ scene }) => scene.traverse((o) => { if (!(o instanceof THREE.Mesh)) return; (o.geometry as THREE.BufferGeometry).dispose(); for (const mat of [o.material].flat() as THREE.Material[]) { for (const v of Object.values(mat)) if (v instanceof THREE.Texture) v.dispose(); mat.dispose(); } }), () => undefined);
+  }
+
   /** material name → geometry in model space */
   async parts(path: string): Promise<Map<string, THREE.BufferGeometry>> {
     const out = new Map<string, THREE.BufferGeometry>(), { scene } = await this.model(path); scene.updateMatrixWorld(true);
-    scene.traverse((o) => { if (o instanceof THREE.Mesh) out.set((o.material as THREE.Material).name, (o.geometry as THREE.BufferGeometry).clone().applyMatrix4(o.matrixWorld)); });
+    scene.traverse((o) => { if (o instanceof THREE.Mesh) out.set((o.material as THREE.Material).name, floats(o.geometry as THREE.BufferGeometry).applyMatrix4(o.matrixWorld)); });
     return out;
   }
 

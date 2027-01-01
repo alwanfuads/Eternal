@@ -1,12 +1,13 @@
 /** Rules of the shared world without any networking, so that tests can drive them directly. */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { INTEREST, PROTOCOL, type FromClient, type FromServer, type Place, type Shot } from '../src/net/protocol.ts';
-import { PLAY_HALF } from '../src/world/constants.ts';
+import { OPEN_WORLD, PLAY_HALF } from '../src/world/constants.ts';
 import { worldToChunk } from '../src/world/coords.ts';
 import { Discovery, type SavedDiscovery } from '../src/world/discovery.ts';
 import { landmarkById, LANDMARKS } from '../src/world/landmarks.ts';
 import { MAX_RISE, MAX_SPEED, rejectMove, type Mode } from '../src/world/movement.ts';
 import { inDanger, safeSpot, supportAt, walkHeight } from '../src/world/query.ts';
+import { START } from '../src/world/start.ts';
 import { chunkSpawns, type Entity } from '../src/world/spawns.ts';
 
 export interface Saved { name: string; hero: string; at: Place; discovery: SavedDiscovery }
@@ -17,7 +18,7 @@ interface Player { id: string; token: string; name: string; hero: string; at: Pl
 const CELL = 256, HEROES = ['elf', 'phoenix', 'inosuke'], MODES = ['foot', 'ride', 'fly'], MOVES = ['idle', 'walk', 'run', 'jump', 'fall', 'climb', 'swim', 'fly', 'ride'], REGROW = 240;
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v), word = (v: unknown): v is string => typeof v === 'string' && /^\w{1,24}$/.test(v);
 const cellOf = (x: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
-export const START = (() => { const g = LANDMARKS.find((l) => l.category === 'portal' && l.region === 'celestial')!, x = g.x + 7, z = g.z + 11; return { x, y: walkHeight(x, z), z }; })();
+export { START };
 
 export class World {
   readonly players = new Map<string, Player>(); private grid = new Map<string, Set<Player>>(); private taken = new Map<string, number>(); private store: Store; private dev: boolean; private now: () => number;
@@ -48,7 +49,7 @@ export class World {
       p.at = { x: m.x, y: m.y, z: m.z, h: m.h, mode: m.mode, mv: m.mv, ...(word(m.move) && { move: m.move, moveTime: num(m.moveTime) ? Math.max(0, Math.min(60, m.moveTime!)) : 0 }), ...(word(m.ride) && { ride: m.ride }), ...(word(m.pet) && { pet: m.pet }) }; p.dirty = true; this.place(p); if (t - p.visited > 0.4) { p.visited = t; this.look(p); }
     } else if (m.t === 'portal') {
       const to = landmarkById.get(String(m.to)), from = LANDMARKS.find((l) => l.category === 'portal' && Math.hypot(l.x - p.at.x, l.y - p.at.y, l.z - p.at.z) < l.radius + 6);
-      if (!from || !to || to.category !== 'portal' || !p.known.reached.has(to.id)) return p.send({ t: 'error', reason: 'This gate does not answer you yet.' });
+      if (!from || !to || to.category !== 'portal' || (!OPEN_WORLD && !p.known.reached.has(to.id))) return p.send({ t: 'error', reason: 'This gate does not answer you yet.' });
       const x = to.x + 5, z = to.z + 9; this.move(p, x, supportAt(x, to.y + 3, z).y, z, to.name);
     } else if (m.t === 'rescue') {
       // the last report may be a few metres above the lava

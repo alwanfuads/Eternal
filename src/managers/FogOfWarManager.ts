@@ -1,5 +1,5 @@
 import type { EventBus } from '../core/events.ts';
-import { CHUNKS, WORLD_HALF, WORLD_SIZE } from '../world/constants.ts';
+import { CHUNKS, OPEN_WORLD, WORLD_HALF, WORLD_SIZE } from '../world/constants.ts';
 import { hash2 } from '../world/noise.ts';
 import type { MapDiscoveryManager } from './MapDiscoveryManager.ts';
 
@@ -9,7 +9,7 @@ export class FogOfWarManager {
   version = 0;
   private cx: CanvasRenderingContext2D; private img: ImageData; private mapping: MapDiscoveryManager;
   /** developer switch */
-  enabled = true;
+  enabled = !OPEN_WORLD;
 
   constructor(bus: EventBus, mapping: MapDiscoveryManager) {
     this.mapping = mapping; this.canvas.width = this.canvas.height = CHUNKS; this.cx = this.canvas.getContext('2d')!; this.img = this.cx.createImageData(CHUNKS, CHUNKS);

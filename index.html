@@ -16,7 +16,7 @@
 <div id="veil"></div>
 <div id="hud">
   <button id="place" class="place" aria-label="Location details">
-    <span class="seal" id="han">天</span>
+    <span class="seal" id="seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 7.400L22 12l-7.400 2.600L12 22l-2.600-7.400L2 12l7.400-2.600z"/></svg></span>
     <span class="names"><b id="region"></b><span id="zone"></span></span>
   </button>
   <div id="detail" class="paper detail" hidden></div>
@@ -40,8 +40,8 @@
 
 <section id="map" hidden aria-label="World map">
   <canvas></canvas>
-  <header><div class="strip" role="tablist"><button data-mode="global">World</button><button data-mode="regional">Region</button><button data-mode="local">Local</button><button data-mode="3d">3D</button></div><div class="strip layers"><button data-layer="sky">Sky</button><button data-layer="surface">Surface</button><button data-layer="underground">Caves</button></div><button id="map-close" aria-label="Close map">Close</button></header>
-  <div class="map-tools"><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">−</button><button id="map-here">Me</button><button id="map-list">Places</button><button id="map-filter">Show</button></div>
+  <header><div class="strip" role="tablist"><button data-mode="global">World</button><button data-mode="regional">Region</button><button data-mode="local">Local</button><button data-mode="3d">3D</button></div><div class="strip layers"><button data-layer="sky">Sky</button><button data-layer="surface">Surface</button><button data-layer="underground">Underground</button></div><button id="map-close" aria-label="Close map">Close</button></header>
+  <div class="map-tools"><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">−</button><button id="map-here">Locate</button><button id="map-list">Locations</button><button id="map-filter">Filters</button></div>
   <aside id="map-card" class="paper" hidden></aside>
   <aside id="map-side" class="paper" hidden></aside>
   <footer id="map-info" class="num"></footer>
@@ -49,22 +49,16 @@
 
 <section id="menu" hidden><div class="paper scroll" id="menu-body"></div></section>
 
-<section id="boot">
-  <div class="boot-in"><h1><span>永恆界</span>Eternal Realms</h1><div id="progress"><i></i></div><p id="status">Unrolling the map</p></div>
+<section id="boot" data-scene="realm">
+  <div class="scene" aria-hidden="true"><div class="shot realm"></div><div class="shot valley"></div><div class="rays"></div><div class="mist"></div><div class="mist far"></div><div class="motes"><i style="--x:32%;--s:3px;--t:10s;--d:-12s;--w:1px"></i><i style="--x:21%;--s:2px;--t:10s;--d:-0s;--w:-9px"></i><i style="--x:72%;--s:3px;--t:9s;--d:-7s;--w:6px"></i><i style="--x:70%;--s:3px;--t:13s;--d:-5s;--w:45px"></i><i style="--x:15%;--s:3px;--t:12s;--d:-0s;--w:46px"></i><i style="--x:84%;--s:3px;--t:13s;--d:-6s;--w:-39px"></i><i style="--x:41%;--s:3px;--t:19s;--d:-11s;--w:-49px"></i><i style="--x:79%;--s:3px;--t:19s;--d:-12s;--w:4px"></i><i style="--x:33%;--s:3px;--t:12s;--d:-15s;--w:-25px"></i><i style="--x:13%;--s:5px;--t:13s;--d:-0s;--w:56px"></i><i style="--x:39%;--s:5px;--t:20s;--d:-9s;--w:48px"></i><i style="--x:67%;--s:3px;--t:15s;--d:-13s;--w:16px"></i><i style="--x:38%;--s:4px;--t:16s;--d:-5s;--w:-31px"></i><i style="--x:41%;--s:3px;--t:9s;--d:-2s;--w:-55px"></i><i style="--x:61%;--s:3px;--t:17s;--d:-17s;--w:22px"></i><i style="--x:62%;--s:3px;--t:11s;--d:-6s;--w:-52px"></i><i style="--x:54%;--s:3px;--t:19s;--d:-20s;--w:-4px"></i><i style="--x:37%;--s:3px;--t:14s;--d:-13s;--w:35px"></i><i style="--x:77%;--s:3px;--t:19s;--d:-17s;--w:-35px"></i><i style="--x:43%;--s:2px;--t:9s;--d:-7s;--w:-25px"></i><i style="--x:76%;--s:5px;--t:12s;--d:-3s;--w:-18px"></i><i style="--x:24%;--s:3px;--t:16s;--d:-0s;--w:-55px"></i></div><div class="shade"></div></div>
+  <div class="boot-in"><p id="over">An Open World Odyssey</p><h1 id="boot-title" aria-label="Eternal Realms"><span class="word" aria-hidden="true"><b style="--i:0">E</b><b style="--i:1">t</b><b style="--i:2">e</b><b style="--i:3">r</b><b style="--i:4">n</b><b style="--i:5">a</b><b style="--i:6">l</b></span> <span class="word" aria-hidden="true"><b style="--i:7">R</b><b style="--i:8">e</b><b style="--i:9">a</b><b style="--i:10">l</b><b style="--i:11">m</b><b style="--i:12">s</b></span></h1><div class="flare" aria-hidden="true"><i></i></div></div>
+  <div class="boot-foot"><p id="tip"></p><div id="progress"><i></i></div><p class="line"><span id="status" role="status">Connecting</span><span id="percent" class="num">0%</span></p><button id="retry" class="btn-main" hidden>Reload</button></div>
 </section>
-<main id="lobby" class="pointer-events-none fixed inset-0 z-10 hidden [body.lobby_&]:block">
-      <div class="absolute top-(--t) left-(--l) flex flex-col gap-5 short:gap-3">
-        <p id="server" class="flex min-h-11 w-fit items-center gap-2.5 rounded-sm bg-black/45 px-4 text-lg small:min-h-9 small:text-sm"></p>
-        <ul id="heroes" class="pointer-events-auto grid gap-4 short:gap-2" aria-label="Heroes"></ul>
-      </div>
-      <p id="account-name" class="absolute top-(--t) right-[calc(var(--r)+68px)] flex min-h-13 items-center text-lg drop-shadow-[0_1px_3px_rgb(0_0_0/.8)] small:min-h-11 small:text-sm"></p>
-      <p id="hint" class="absolute inset-x-0 bottom-(--b) mx-auto max-w-80 text-center text-sm text-balance text-white/85 drop-shadow-[0_1px_3px_rgb(0_0_0/.9)] narrow:bottom-[calc(var(--b)+172px)] short:max-w-60 short:text-xs"></p>
-      <div class="pointer-events-auto absolute bottom-(--b) left-(--l) flex items-center gap-3 narrow:bottom-[calc(var(--b)+72px)]">
-        <div id="account" class="flex items-center gap-3" hidden><button type="button" id="login" class="btn">Log in</button><button type="button" id="register" class="btn">Register</button><button type="button" id="logout" class="btn">Log out</button></div>
-      </div>
-      <p id="oath" class="absolute right-[calc(var(--r)+1rem)] bottom-[calc(var(--b)+6.2rem)] w-52 text-center text-sm text-balance drop-shadow-[0_1px_3px_rgb(0_0_0/.9)] small:bottom-[calc(var(--b)+3.8rem)] small:w-44 small:text-xs narrow:inset-x-(--l) narrow:bottom-[calc(var(--b)+126px)] narrow:mx-auto narrow:w-auto"></p>
-      <button id="enter" class="btn-main pointer-events-auto absolute right-[calc(var(--r)+1rem)] bottom-[calc(var(--b)+1.5rem)] min-h-16 min-w-52 text-xl small:bottom-(--b) small:min-h-13 small:min-w-44 small:text-lg narrow:inset-x-(--l) narrow:right-(--r)"><span class="flex items-center justify-between gap-2"><svg class="icon size-7 opacity-80" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l5 6-5 6M12 6l5 6-5 6"/></svg><b class="font-[inherit]">Start Adventure</b><svg class="icon size-7 opacity-80" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6l-5 6 5 6M12 6l-5 6 5 6"/></svg></span></button>
-    </main>
+<main id="lobby">
+  <header><div class="brand"><b>Eternal Realms</b><span id="server"></span></div><div class="who"><span id="account-name"></span><span id="account" hidden><button type="button" id="login">Sign In</button><button type="button" id="register">Create Account</button><button type="button" id="logout">Sign Out</button></span></div></header>
+  <section class="roster"><h2>Select Hero</h2><ul id="heroes" aria-label="Heroes"></ul></section>
+  <section class="launch"><h3 id="hero-name"></h3><p id="hero-style"></p><p id="oath"></p><button id="enter"><span>Enter World</span></button></section>
+</main>
 <dialog id="account-form" class="sheet m-auto max-h-[94dvh] w-[min(30rem,92vw)] overflow-auto p-6 backdrop:bg-black/60 short:p-5" aria-labelledby="account-title">
       <form class="grid grid-cols-2 gap-x-4 gap-y-3 narrow:grid-cols-1">
         <h2 id="account-title" class="col-span-full text-2xl"></h2>

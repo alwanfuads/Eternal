@@ -2,13 +2,13 @@ import type { Account, Details } from '../core/account.ts';
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
-/** Log in, register and log out on the loading screen. */
+/** Sign in, create an account and sign out in the lobby. */
 export function accountForm(account: Account, onLogout: () => void) {
   const dialog = $<HTMLDialogElement>('#account-form'), form = dialog.querySelector('form')!, title = $('#account-title'), problem = form.querySelector('p')!, submit = form.querySelector<HTMLButtonElement>('[type=submit]')!, password = form.querySelector<HTMLInputElement>('[name=password]')!;
   let how: 'register' | 'login' = 'login';
-  const label = () => (how === 'register' ? 'Create account' : 'Log in');
+  const label = () => (how === 'register' ? 'Create Account' : 'Sign In');
   const open = (next: typeof how) => {
-    how = next; form.reset(); problem.textContent = ''; title.textContent = how === 'register' ? 'Register' : 'Log in'; submit.textContent = label();
+    how = next; form.reset(); problem.textContent = ''; title.textContent = how === 'register' ? 'Create Account' : 'Sign In'; submit.textContent = label();
     password.autocomplete = how === 'register' ? 'new-password' : 'current-password';
     form.querySelectorAll<HTMLElement>('.new').forEach((e) => { e.hidden = how === 'login'; });
     dialog.showModal();

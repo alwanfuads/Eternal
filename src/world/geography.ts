@@ -1,18 +1,18 @@
 /** Authored geography. Everything here is in world metres, see constants.ts for the axes. */
 
 export type RegionId = 'celestial' | 'forest' | 'heart' | 'frozen' | 'desert' | 'fire' | 'jade';
-export interface Region { id: RegionId; name: string; han: string; /** centre of influence */ x: number; z: number; /** larger = the border moves away from this centre */ reach: number; /** known from the start */ open?: boolean; ink: string; blurb: string }
+export interface Region { id: RegionId; name: string; /** centre of influence */ x: number; z: number; /** larger = the border moves away from this centre */ reach: number; /** known from the start */ open?: boolean; ink: string; blurb: string }
 
 /** index in this array is the numeric region id used in tiles, nav data and the network protocol */
 export const REGIONS: Region[] = [
-  { id: 'celestial', name: 'Celestial Mountain Realm', han: '天山界', x: 0, z: -500, reach: 0, open: true, ink: '#5d7a63', blurb: 'Sword peaks, pine ridges and floating mountains above the cloud sea.' },
-  { id: 'forest', name: 'Ancient Spirit Forest', han: '古靈林', x: 4300, z: -2500, reach: 200, ink: '#3f6b4a', blurb: 'The World Tree and the woods that grew from its roots.' },
-  { id: 'heart', name: 'Heart Valley', han: '心谷', x: 100, z: 3700, reach: 0, ink: '#a56f7d', blurb: 'A heart-shaped lake between two mountain wings, in bloom all year.' },
-  { id: 'frozen', name: 'Frozen Immortal Realm', han: '冰仙域', x: -900, z: -5600, reach: 0, ink: '#8aa3b5', blurb: 'Glaciers, crystal peaks and the palace that never thaws.' },
-  { id: 'desert', name: 'Eternal Desert Realm', han: '永漠界', x: -5200, z: 1700, reach: 100, ink: '#b98f4e', blurb: 'Golden dunes over a civilization that went underground.' },
-  { id: 'fire', name: 'Infernal Fire Realm', han: '炎獄界', x: 5100, z: 3700, reach: 0, ink: '#8c4434', blurb: 'Black mountains, rivers of lava and the nest of the Phoenix.' },
+  { id: 'celestial', name: 'Celestial Mountain Realm', x: 0, z: -500, reach: 0, open: true, ink: '#5d7a63', blurb: 'Sword peaks, pine ridges and floating mountains above the cloud sea.' },
+  { id: 'forest', name: 'Ancient Spirit Forest', x: 4300, z: -2500, reach: 200, ink: '#3f6b4a', blurb: 'The World Tree and the woods that grew from its roots.' },
+  { id: 'heart', name: 'Heart Valley', x: 100, z: 3700, reach: 0, ink: '#a56f7d', blurb: 'A heart-shaped lake between two mountain wings, in bloom all year.' },
+  { id: 'frozen', name: 'Frozen Immortal Realm', x: -900, z: -5600, reach: 0, ink: '#8aa3b5', blurb: 'Glaciers, crystal peaks and the palace that never thaws.' },
+  { id: 'desert', name: 'Eternal Desert Realm', x: -5200, z: 1700, reach: 100, ink: '#b98f4e', blurb: 'Golden dunes over a civilization that went underground.' },
+  { id: 'fire', name: 'Infernal Fire Realm', x: 5100, z: 3700, reach: 0, ink: '#8c4434', blurb: 'Black mountains, rivers of lava and the nest of the Phoenix.' },
   // the last one is the measured map of valley.ts; its centre is the middle of that map
-  { id: 'jade', name: 'Jade Spirit Valley', han: '翠靈谷', x: 2048, z: 6528, reach: 0, ink: '#3f7f6a', blurb: 'River falls, rice terraces, a city under a great tree and a garden on the tip of a sword.' },
+  { id: 'jade', name: 'Jade Spirit Valley', x: 2048, z: 6528, reach: 0, ink: '#3f7f6a', blurb: 'River falls, rice terraces, a city under a great tree and a garden on the tip of a sword.' },
 ];
 
 /** named places inside a region; the closest one that contains the point wins */

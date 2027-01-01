@@ -85,6 +85,8 @@ Empat alternatif dihitung sekaligus: Roads and paths, Over the ridges (panjat), 
 
 ## J. Kabut dan penemuan
 
+`OPEN_WORLD` di `src/world/constants.ts` sedang **menyala**: peta tanpa kabut, semua lokasi terdaftar, dan setiap Spirit Gate langsung menawarkan semua gerbang lain (server memakai sakelar yang sama, tetapi pemain tetap harus berdiri di sebuah gerbang). Ubah ke `false` untuk mengembalikan kabut dan gerbang yang harus ditemukan dulu. Uraian di bawah berlaku untuk keadaan itu; penemuan tetap dicatat untuk quest.
+
 `Discovery` menyimpan satu bit per chunk dan dua keadaan landmark (terlihat, dicapai). Makin tinggi pemain, makin jauh pandangannya; gua tidak membuka permukaan. Landmark rahasia baru muncul setelah dicapai. Luring: tersimpan di perangkat. Daring: server menjalankan kelas yang sama pada posisi yang sudah ia periksa, dan client hanya menyalin hasilnya.
 
 ## K. Event
@@ -164,3 +166,15 @@ world.way.toLandmark(world.registry.get('LANDMARK_WORLD_TREE_001')!);
 ## R. Belum ada
 
 Pertarungan dengan monster, dungeon ber-instance, dan pemulihan kata sandi. HP, MP, lapar, dan haus baru berupa tampilan. Kualitas belum diukur di ponsel sungguhan.
+
+## Lobi, loading, dan dunia
+
+Dua tahap yang tidak pernah berjalan bersamaan (`src/main.ts`):
+
+1. **Lobi** (`LobbyManager`): hanya akun, hero yang dipilih, dan satu panggung (`Studio`) di depan gambar `ui/lobby.webp`. Kode dan berkas dunia belum diunduh.
+2. **Loading** (`ui/loading.ts`): tirai sinematik. Semua geraknya hanya `transform` dan `opacity`, jadi tetap halus saat dunia dibangun. Panggung lobi dan hero lain dibebaskan dari memori.
+3. **Dunia** (`WorldManager`, lewat `import()`): yang dekat diunduh lebih dulu (`Sites.reach` 500 m), sisanya menyusul sesudah tirai terbuka. Shader dikompilasi di balik tirai.
+
+"Return to Lobby" menyimpan kemajuan lalu memuat ulang halaman, sehingga seluruh memori dunia kembali. Titik awal ada di `src/world/start.ts` (Jade Spirit Valley, dekat Sky Lake).
+
+Model di `public/assets/models` dipadatkan dengan `tools/pack.mjs` (meshopt, jumlah segitiga sama): 44 MB menjadi 18 MB. Model hero dan hewan tidak disentuh.

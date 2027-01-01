@@ -19,7 +19,7 @@ Main bersama ada dua cara. Pemain yang login saling bertemu lewat akunnya (WebRT
 | Perintah | Guna |
 | --- | --- |
 | `npm test` | uji koordinat, terrain, landmark, rute, server, tas, kerajinan, quest, kecocokan dengan SQL (tanpa browser) |
-| `npm run build && npm run check` | memainkan hasil build di Chromium (butuh Playwright): `solo`, `map`, atau `online` bisa dijalankan sendiri |
+| `npm run build && npm run check` | memainkan hasil build di Chromium (butuh Playwright): `solo`, `map`, `online`, atau `lobby` bisa dijalankan sendiri |
 | `npm run page` | membuat `dist-page/`, versi untuk halaman artifact Claude (aset dikemas sebagai JSON, tanpa akun dan multiplayer) |
 | `npm run valley -- <folder public/assets jade-spirit-valley>` | mengemas ulang peta lama Jade Spirit Valley ke `public/assets/map/valley.bin`; setelah itu jalankan `npm run bake` |
 | `npm run bake` | membuat ulang atlas peta dan grid navigasi. **Wajib setelah mengubah bentuk dunia di `src/world`**; uji `baked data` gagal bila lupa |

@@ -9,7 +9,7 @@ const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySele
 export const CLOSE = `<button class="close grid size-14 shrink-0 place-items-center rounded-xl bg-linear-to-b from-[#e0584f] to-[#b5322f] text-white ring-2 ring-[#f3a79f]/70 ring-inset hover:brightness-110 small:size-11" aria-label="Close">${glyph(G.close, 'size-8 stroke-3 small:size-6')}</button>`;
 export const BEGINNER: Stats = { title: 'Mortal', lv: 1, exp: 0, gold: 0, point: 0 };
 /** what every player starts with; no rule of the game changes these yet */
-export const VITALS = [['HP', 'bg-[#f0604a]', 100], ['MP', 'bg-[#5aa9f5]', 50], ['Hungry', 'bg-gold', 100], ['Thirsty', 'bg-[#5fd8e0]', 100]] as const;
+export const VITALS = [['HP', 'bg-[#f0604a]', 100], ['MP', 'bg-[#5aa9f5]', 50], ['Hunger', 'bg-gold', 100], ['Thirst', 'bg-[#5fd8e0]', 100]] as const;
 const tile = (id: string, a: string, label: string, icon: string, key = '') => `<button id="${id}" class="tile" data-act="${a}"${key ? ` title="${label} (${key})"` : ''}>${icon}<span>${label}</span></button>`;
 const LETTERS = ['F', 'H', 'Y', 'U'], SWORD = '<svg class="size-9" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 5l25 19-6 7L9 11z" fill="#f5f7f4"/><path d="M7 5l19 26 3-3.500z" fill="#c9d3d0"/><path d="M36 21l3 3-13 14-3-3z" fill="#e9dfc6"/><path d="M34 31l9 8-4 4-8-9z" fill="#d9705a"/></svg>';
 
@@ -21,7 +21,7 @@ export class Controls {
   constructor(private act: (a: Action) => void) {
     const box = el('div', 'self', '', '<section id="stats"><span class="lv"></span><span class="exp" role="progressbar" aria-label="EXP"><i></i></span></section>'); box.append(this.timers);
     // everything that is not needed while walking lives behind one button
-    const more = el('button', 'more', 'soft', glyph('M5 7h14M5 12h14M5 17h14', 'size-5')), tray = el('nav', 'tray', '', tile('open-map', 'map', 'Map', glyph(G.map, 'size-5'), 'M') + tile('quest-open', 'quest', 'Quests', glyph(G.quest, 'size-5'), 'Q') + tile('shop-open', 'shop', 'Shop', glyph(G.shop, 'size-5'), 'O') + tile('craft-open', 'craft', 'Craft', TOOLS('size-5'), 'Z') + tile('info-open', 'info', 'Info', glyph(G.info, 'size-5'), 'K') + tile('a-pet', 'pet', 'Pet', glyph(G.paw, 'size-5'), 'G') + tile('bare', 'bare', 'Hide all', glyph('M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7zM4 20L20 4', 'size-5')) + tile('home', 'home', 'Heroes', glyph(G.home, 'size-5')) + tile('open-menu', 'menu', 'Settings', glyph(G.gear, 'size-5'), 'P'));
+    const more = el('button', 'more', 'soft', glyph('M5 7h14M5 12h14M5 17h14', 'size-5')), tray = el('nav', 'tray', '', tile('open-map', 'map', 'Map', glyph(G.map, 'size-5'), 'M') + tile('quest-open', 'quest', 'Quests', glyph(G.quest, 'size-5'), 'Q') + tile('shop-open', 'shop', 'Shop', glyph(G.shop, 'size-5'), 'O') + tile('craft-open', 'craft', 'Craft', TOOLS('size-5'), 'Z') + tile('info-open', 'info', 'Profile', glyph(G.info, 'size-5'), 'K') + tile('a-pet', 'pet', 'Pet', glyph(G.paw, 'size-5'), 'G') + tile('bare', 'bare', 'Hide UI', glyph('M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7zM4 20L20 4', 'size-5')) + tile('home', 'home', 'Lobby', glyph(G.home, 'size-5')) + tile('open-menu', 'menu', 'Settings', glyph(G.gear, 'size-5'), 'P'));
     more.ariaLabel = 'Menu'; more.title = 'Menu'; tray.hidden = true; tray.setAttribute('aria-label', 'Panels');
     const side = el('div', 'side', '', `<button id="mood" class="soft" aria-label="Talk and emotes" title="Talk (T), emotes (1–6)">${glyph(G.faces, 'size-5')}</button><div id="moods" hidden></div>`), moods = side.querySelector<HTMLElement>('#moods')!, mood = side.querySelector<HTMLElement>('#mood')!;
     $('#hud').append(box, more, tray, side); document.body.append(this.gains);
@@ -36,7 +36,7 @@ export class Controls {
 
   /** only the world; a short tap or Escape brings the buttons back */
   private bare() {
-    toast('Tap the picture to bring the buttons back.'); document.body.classList.add('bare'); const stop = new AbortController(), { signal } = stop; let at = 0, x = 0, y = 0;
+    toast('Tap the screen to restore the interface.'); document.body.classList.add('bare'); const stop = new AbortController(), { signal } = stop; let at = 0, x = 0, y = 0;
     const end = () => { document.body.classList.remove('bare'); stop.abort(); }; addEventListener('pointerdown', (e) => { at = e.timeStamp; x = e.clientX; y = e.clientY; }, { signal, capture: true });
     addEventListener('pointerup', (e) => { if (at && e.timeStamp - at < 300 && Math.hypot(e.clientX - x, e.clientY - y) < 10) end(); }, { signal, capture: true }); addEventListener('keydown', (e) => { if (e.code === 'Escape') { e.stopImmediatePropagation(); end(); } }, { signal, capture: true });
   }
