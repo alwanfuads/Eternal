@@ -103,7 +103,7 @@ body:not(.touch) #actions{display:flex;gap:10px;width:auto;height:auto}body:not(
 .tile{position:relative;display:grid;justify-items:center;align-content:center;gap:3px;height:48px;border-radius:9px;font-size:10px;line-height:1}.tile:hover,.tile.on{background:rgba(255,255,255,.14)}
 .calm :is(#place,#self,#side,#more){opacity:.65}.calm #side:has([aria-expanded=true]){opacity:1}.calm #hotbar{opacity:.5}.calm #actions{opacity:.62}:is(#place,#self,#side,#more,#actions,#hotbar){transition:opacity .6s}.calm :is(#place,#self,#side,#more,#actions,#hotbar):hover{opacity:1}
 body:not(.bagged) #hotbar .cell:is(.none,:nth-child(n+4)){display:none!important}.bagged #hotbar .none{opacity:.45}
-.bare :is(#hud,#hotbar,#gains,#caption){visibility:hidden;opacity:0}
+.bare :is(#hud,#hotbar,#gains,#caption){visibility:hidden;opacity:0}body:has(#map:not([hidden])) :is(#hotbar,#gains){visibility:hidden}
 #title{position:absolute;left:0;right:0;top:21%;text-align:center;color:#fff6e0;text-shadow:0 1px 8px rgba(0,0,0,.7);opacity:0;transition:opacity .9s}
 #title.on{opacity:1}#title b{display:block;font-size:clamp(24px,6vmin,44px);font-weight:600;letter-spacing:.12em;line-height:1.1}#title span{font-size:clamp(13px,2.6vmin,18px)}#title p{font-size:12px;max-width:340px;margin:6px auto 0}
 #tags .speaking::after{content:' ♪';color:#9be8dc}#tags div{position:absolute;left:0;top:0;color:#fff6e0;font-size:13px;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap;transform-origin:0 0}
