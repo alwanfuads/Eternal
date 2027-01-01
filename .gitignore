@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.local
+server/data/
+shots/
+android/.gradle/
+android/app/build/
+android/build/
