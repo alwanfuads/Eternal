@@ -18,7 +18,7 @@ interface Tile { x: number; z: number; size: number; level: number; mesh?: THREE
  */
 export class TerrainManager {
   readonly pool: TerrainPool; private roots: Tile[] = []; private group = new THREE.Group(); private material: THREE.Material; private relief: THREE.DataArrayTexture;
-  private free: number[] = []; private live = new Set<Tile>(); private frame = 0; private index: THREE.BufferAttribute; private split: number; private eye = { x: 0, y: 0, z: 0 };
+  private free: number[] = []; private live = new Set<Tile>(); private frame = 0; private full = 0; private index: THREE.BufferAttribute; private split: number; private eye = { x: 0, y: 0, z: 0 };
   /** tiles shown in the last update */ visible = 0;
 
   constructor(coords: CoordinatesManager, q: Quality, maps: { color: THREE.Texture; normal: THREE.Texture }, onError: (m: string) => void) {
@@ -38,8 +38,8 @@ export class TerrainManager {
   get loading() { return this.pool.pending; }
   get loaded() { return this.live.size; }
 
-  /** is the ground at this point already drawn at full detail? */
-  readyAt(x: number, z: number) { let l = this.roots; for (;;) { const t = l.find((k) => x >= k.x && z >= k.z && x < k.x + k.size && z < k.z + k.size); if (!t) return true; if (t.level === 0) return t.state === 'ready'; if (!t.kids) return false; l = t.kids; } }
+  /** is the ground at this point drawn as finely as the distance asks for? */
+  readyAt(x: number, z: number) { let l = this.roots; for (;;) { const t = l.find((k) => x >= k.x && z >= k.z && x < k.x + k.size && z < k.z + k.size); if (!t) return true; if (t.level === 0 || this.dist(t) >= t.size * this.split) return t.state === 'ready'; if (!t.kids) return false; l = t.kids; } }
 
   private dist(t: Tile) { const e = this.eye, dx = Math.max(t.x - e.x, 0, e.x - t.x - t.size), dz = Math.max(t.z - e.z, 0, e.z - t.z - t.size), dy = Math.max(0, e.y - t.max, t.min - e.y); return Math.hypot(dx, dz, dy * 0.8); }
 
@@ -47,17 +47,23 @@ export class TerrainManager {
     this.frame++; this.eye.x = x; this.eye.y = y; this.eye.z = z; this.visible = 0;
     for (const t of this.live) t.mesh!.visible = false;
     for (const r of this.roots) this.visit(r);
+    this.ahead(x, z);
     // tiles unseen for a while give their slot back
     if (this.free.length < 24) { const old = [...this.live].filter((t) => t.used < this.frame - 30).sort((a, b) => a.used - b.used); for (const t of old.slice(0, 24 - this.free.length)) this.drop(t); }
+    // every slot is in use by the current view: settle for slightly coarser rings instead of leaving gaps
+    if (this.free.length) this.full = 0; else if (++this.full > 45) { this.full = 0; this.split = Math.max(1.05, this.split * 0.94); }
   }
+
+  private split4(t: Tile) { const h = t.size / 2; return (t.kids ??= [this.node(t.x, t.z, h, t.level - 1), this.node(t.x + h, t.z, h, t.level - 1), this.node(t.x, t.z + h, h, t.level - 1), this.node(t.x + h, t.z + h, h, t.level - 1)]); }
+  /** asks for every level under the player at once instead of one after the other */
+  private ahead(x: number, z: number) { let l = this.roots; for (;;) { const t = l.find((k) => x >= k.x && z >= k.z && x < k.x + k.size && z < k.z + k.size); if (!t || t.level === 0 || this.dist(t) >= t.size * this.split) return; l = this.split4(t); for (const k of l) { k.used = this.frame; this.want(k); } } }
 
   /** shows the tile or its children; a tile stays until all four children can replace it */
   private visit(t: Tile): boolean {
     t.used = this.frame;
     if (t.level > 0 && this.dist(t) < t.size * this.split) {
-      const h = t.size / 2; t.kids ??= [this.node(t.x, t.z, h, t.level - 1), this.node(t.x + h, t.z, h, t.level - 1), this.node(t.x, t.z + h, h, t.level - 1), this.node(t.x + h, t.z + h, h, t.level - 1)];
-      let all = true; for (const k of t.kids) { k.used = this.frame; this.want(k); if (k.state !== 'ready' && !this.covered(k)) all = false; }
-      if (all) { for (const k of t.kids) this.visit(k); return true; }
+      let all = true; for (const k of this.split4(t)) { k.used = this.frame; this.want(k); if (k.state !== 'ready' && !this.covered(k)) all = false; }
+      if (all) { for (const k of t.kids!) this.visit(k); return true; }
     }
     this.want(t); if (t.state !== 'ready') return false;
     t.mesh!.visible = true; this.visible++; return true;

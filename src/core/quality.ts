@@ -7,9 +7,9 @@ export interface Quality {
   /** radius of the meadow, tufts per 8 m cell */ grass: [number, number]; particles: number; anisotropy: number; /** minimap and map tiles kept */ mapTiles: number; minimapHz: number;
 }
 const PRESETS: Record<Tier, Omit<Quality, 'tier'>> = {
-  high: { pixelRatio: 2, antialias: true, shadow: 2048, shadowRadius: 90, split: 2.1, far: 16000, detailNormals: true, tiles: 256, trees: [62, 210, 1050], density: 1, grass: [52, 64], particles: 900, anisotropy: 8, mapTiles: 120, minimapHz: 20 },
-  medium: { pixelRatio: 1.5, antialias: true, shadow: 1024, shadowRadius: 60, split: 1.7, far: 13000, detailNormals: true, tiles: 192, trees: [34, 140, 750], density: 0.75, grass: [36, 42], particles: 450, anisotropy: 4, mapTiles: 80, minimapHz: 15 },
-  low: { pixelRatio: 1, antialias: false, shadow: 0, shadowRadius: 0, split: 1.35, far: 10000, detailNormals: false, tiles: 128, trees: [0, 80, 480], density: 0.5, grass: [20, 22], particles: 150, anisotropy: 2, mapTiles: 48, minimapHz: 10 },
+  high: { pixelRatio: 2, antialias: true, shadow: 2048, shadowRadius: 90, split: 2.1, far: 16000, detailNormals: true, tiles: 320, trees: [62, 210, 1050], density: 1, grass: [52, 64], particles: 900, anisotropy: 8, mapTiles: 120, minimapHz: 20 },
+  medium: { pixelRatio: 1.5, antialias: true, shadow: 1024, shadowRadius: 60, split: 1.7, far: 13000, detailNormals: true, tiles: 256, trees: [34, 140, 750], density: 0.75, grass: [36, 42], particles: 450, anisotropy: 4, mapTiles: 80, minimapHz: 15 },
+  low: { pixelRatio: 1, antialias: false, shadow: 0, shadowRadius: 0, split: 1.35, far: 10000, detailNormals: false, tiles: 200, trees: [0, 80, 480], density: 0.5, grass: [20, 22], particles: 150, anisotropy: 2, mapTiles: 48, minimapHz: 10 },
 };
 export function pickQuality(): Quality {
   const isTier = (v: unknown): v is Tier => typeof v === 'string' && Object.hasOwn(PRESETS, v), coarse = matchMedia('(pointer: coarse)').matches;

@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { World, START, type Saved } from '../server/world.ts';
+import { PROTOCOL, type FromServer, type Place } from '../src/net/protocol.ts';
+import { groundHeight } from '../src/world/elevation.ts';
+import { landmarkById } from '../src/world/landmarks.ts';
+import { walkHeight } from '../src/world/query.ts';
+
+function setup(dev = false) {
+  let t = 10; const files = new Map<string, Saved>(), w = new World({ load: (k) => structuredClone(files.get(k)), save: (k, s) => { files.set(k, structuredClone(s)); } }, { dev, now: () => t });
+  const join = (token?: string, name = 'A') => { const got: FromServer[] = [], p = w.join({ t: 'hello', v: PROTOCOL, token, name, hero: 'elf' }, (m) => got.push(m))!; return { p, got, last: <K extends FromServer['t']>(k: K) => got.findLast((m) => m.t === k) as Extract<FromServer, { t: K }> | undefined, move: (x: number, z: number, o: Partial<Place> & { epoch?: number } = {}) => w.handle(p, { t: 'move', epoch: p.epoch, h: 0, mode: 'foot', mv: 'run', x, y: walkHeight(x, z), z, ...o }) }; };
+  return { w, files, join, wait: (s: number) => { t += s; } };
+}
+const { x, z } = START;
+
+test('an honest walk is accepted', () => { const s = setup(), a = s.join(); for (let i = 1; i <= 40; i++) { s.wait(0.1); a.move(x - i * 0.65, z); } assert.equal(a.last('fix'), undefined); assert.ok(Math.abs(a.p.at.x - (x - 26)) < 1e-9); });
+test('a steady excess of speed is corrected', () => { const s = setup(), a = s.join(); for (let i = 1; i <= 40 && !a.last('fix'); i++) { s.wait(0.1); a.move(x - i * 1.2, z); } const f = a.last('fix'); assert.equal(f?.reason, 'too fast'); assert.equal(f.x, a.p.at.x); });
+test('teleporting, flying through rock and nonsense are refused', () => {
+  const s = setup(), a = s.join(); s.wait(1); a.move(2500, -1800); assert.equal(a.last('fix')?.reason, 'too fast'); s.wait(1); a.move(x, z, { y: groundHeight(x, z) - 20 }); assert.equal(a.last('fix')?.reason, 'inside rock'); s.wait(1); a.move(NaN, z); assert.equal(a.last('fix')?.reason, 'malformed');
+  s.w.handle(a.p, { t: 'teleport', x: 0, y: 212, z: 0 }); assert.match(a.last('error')!.reason, /switched off/); assert.ok(Math.hypot(a.p.at.x - x, a.p.at.z - z) < 1);
+});
+test('moves made before a correction are ignored', () => { const s = setup(), a = s.join(); s.wait(0.1); a.move(4000, 0); const at = { ...a.p.at }; s.wait(1); a.move(x - 1, z, { epoch: 0 }); assert.deepEqual(a.p.at, at); a.move(x - 1, z); assert.equal(a.p.at.x, x - 1); });
+test('exploration is decided by the server and survives a new session', () => {
+  const s = setup(true), a = s.join(), id = 'LANDMARK_PHOENIX_MOUNTAIN_001', l = landmarkById.get(id)!; assert.equal(a.p.known.state(id), 'unknown'); s.w.handle(a.p, { t: 'found', d: { cells: [1], sighted: [], reached: [id] } } as never); assert.equal(a.p.known.state(id), 'unknown', 'the client cannot unlock anything');
+  s.w.handle(a.p, { t: 'teleport', x: l.x, y: l.y, z: l.z }); assert.equal(a.p.known.state(id), 'reached'); assert.ok(a.last('found')); const token = a.last('welcome')!.token; s.w.leave(a.p); const b = s.join(token); assert.equal(b.p.known.state(id), 'reached'); assert.equal(b.last('welcome')!.at.x, l.x); const c = s.join('f'.repeat(48)); assert.equal(c.p.known.state(id), 'unknown'); assert.notEqual(c.p.token, 'f'.repeat(48));
+});
+test('gates lead only to gates that were reached', () => { const s = setup(), a = s.join(); s.w.handle(a.p, { t: 'portal', to: 'LANDMARK_PORTAL_FROST_001' }); assert.ok(a.last('error')); assert.ok(Math.abs(a.p.at.z - z) < 1); a.p.known.reached.add('LANDMARK_PORTAL_FROST_001'); s.w.handle(a.p, { t: 'portal', to: 'LANDMARK_PORTAL_FROST_001' }); assert.ok(a.p.at.z < -4000); assert.equal(a.last('fix')!.epoch, 1); });
+test('players see only who is near', () => { const s = setup(true), a = s.join(undefined, 'Ann'), b = s.join(undefined, '<b>Ben</b>'); s.w.tick(); assert.equal(a.last('who')?.name, 'bBenb'); assert.equal(a.last('snap')?.p.length, 1); s.w.handle(b.p, { t: 'teleport', x: -4000, y: 200, z: 1500 }); s.w.tick(); assert.equal(a.last('gone')?.id, b.p.id); const n = a.got.length; s.w.tick(); assert.equal(a.got.length, n); });
+test('many small steps do not add up to speed', () => { const s = setup(), a = s.join(); for (let i = 1; i <= 150; i++) { s.wait(0.04); a.move(a.p.at.x - 0.55, z); } assert.equal(a.last('fix')?.reason, 'too fast'); assert.ok(x - a.p.at.x < 7 * 1.1 * 6 + 12); const b = s.join(); for (let i = 1; i <= 50; i++) { s.wait(0.04); b.move(x, z, { y: b.p.at.y + 1.5, mv: 'jump' }); } assert.ok(b.last('fix')); });

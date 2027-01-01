@@ -28,7 +28,7 @@ export class CompassManager {
     // where the character faces
     const f = X(r.facing); if (f > 4 && f < w - 4) { c.globalAlpha = fade(f); c.strokeStyle = '#fbf1d8'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(f - 4, 25); c.lineTo(f, 21); c.lineTo(f + 4, 25); c.stroke(); }
     c.globalAlpha = 1; c.fillStyle = GOLD; c.beginPath(); c.moveTo(w / 2 - 5, 0); c.lineTo(w / 2 + 5, 0); c.lineTo(w / 2, 6); c.fill(); c.shadowBlur = 0;
-    const near2 = near && !r.target ? ` · ${near.landmark.name} ${metres(near.distance)} ${compassPoint(near.bearing)}` : '';
-    this.text.textContent = `${Math.round(r.view) % 360}° ${r.viewName}` + (r.target ? ` · ${r.target.name}: ${Math.round(r.target.bearing) % 360}°, ${metres(r.target.distance)}, ${signed(r.target.vertical)}` : near2);
+    const tight = w < 400, near2 = near && !r.target && !tight ? ` · ${near.landmark.name} ${metres(near.distance)} ${compassPoint(near.bearing)}` : '';
+    this.text.textContent = `${Math.round(r.view) % 360}° ${r.viewName}` + (r.target ? ` · ${tight ? '' : `${r.target.name}: `}${Math.round(r.target.bearing) % 360}°, ${metres(r.target.distance)}, ${signed(r.target.vertical)}` : near2);
   }
 }

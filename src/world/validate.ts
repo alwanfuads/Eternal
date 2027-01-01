@@ -6,8 +6,8 @@ import { groundHeight, groundSlope } from './elevation.ts';
 import { LANDMARKS } from './landmarks.ts';
 import { hash2 } from './noise.ts';
 import { cellX, cellZ, measure, NAV_N, type NavGrid } from './navgrid.ts';
-import { Planner } from './path.ts';
-import { floorsAt, supportAt } from './query.ts';
+import { Planner, WALKABLE } from './path.ts';
+import { floorsAt, supportAt, walkHeight } from './query.ts';
 
 export interface Check { name: string; ok: boolean; detail: string }
 const test = (name: string, run: () => string[], good: string): Check => { let bad: string[]; try { bad = run(); } catch (e) { bad = [(e as Error).message]; } return { name, ok: !bad.length, detail: bad.length ? `${bad.length}: ${bad.slice(0, 4).join('; ')}` : good }; };
@@ -26,8 +26,8 @@ export function validateSpaces(): Check[] {
 export function validateWorld(): Check[] {
   return [
     test('chunk borders', () => { const bad: string[] = []; for (let i = 0; i < 600; i++) { const cx = Math.floor((hash2(i, 6, 9001) - 0.5) * (CHUNKS - 2)), cz = Math.floor((hash2(i, 7, 9001) - 0.5) * (CHUNKS - 2)), k = Math.floor(hash2(i, 8, 9001) * (CHUNK / CELL)) * CELL, a = chunkToWorld(cx, cz, CHUNK, k), b = chunkToWorld(cx + 1, cz, 0, k), e = Math.abs(groundHeight(a.x, a.z) - groundHeight(b.x, b.z)), s = Math.abs(groundHeight(a.x - 0.01, a.z) - groundHeight(b.x + 0.01, b.z)); if (e > 1e-9 || s > 0.4) bad.push(`chunk ${cx},${cz} step ${Math.max(e, s).toFixed(2)} m`); } return bad; }, '600 borders without a step'),
-    test('landmarks', () => { const bad: string[] = [], ids = new Set<string>(); for (const l of LANDMARKS) { if (ids.has(l.id)) bad.push(`${l.id} twice`); ids.add(l.id); if (Math.abs(l.x) > PLAY_HALF || Math.abs(l.z) > PLAY_HALF) bad.push(`${l.name} outside`); const f = floorsAt(l.x, l.z).some((s) => Math.abs(s.y - l.y) < 2.5); if (!f) bad.push(`${l.name} floats at ${l.y.toFixed(1)}`); if (l.layer === 'surface' && l.category !== 'summit' && groundSlope(l.x, l.z) > 0.95) bad.push(`${l.name} on a slope`); } return bad; }, `${LANDMARKS.length} landmarks stand on a floor`),
-    test('elevation', () => { const bad: string[] = []; for (let i = 0; i < 1500; i++) { const p = point(i), h = groundHeight(p.x, p.z); if (!Number.isFinite(h) || h < -130 || h > 1100) bad.push(`${h} at ${p.x.toFixed(0)},${p.z.toFixed(0)}`); if (Math.abs(supportAt(p.x, h + 0.2, p.z).y - h) > 12) bad.push(`floor differs at ${p.x.toFixed(0)},${p.z.toFixed(0)}`); } return bad; }, '1500 samples in range'),
+    test('landmarks', () => { const bad: string[] = [], ids = new Set<string>(); for (const l of LANDMARKS) { if (ids.has(l.id)) bad.push(`${l.id} twice`); ids.add(l.id); if (Math.abs(l.x) > PLAY_HALF || Math.abs(l.z) > PLAY_HALF) bad.push(`${l.name} outside`); const f = floorsAt(l.x, l.z).some((s) => Math.abs(s.y - l.y) < 2.5); if (!f) bad.push(`${l.name} floats at ${l.y.toFixed(1)}`); if (l.layer === 'surface' && l.category !== 'summit' && groundSlope(l.x, l.z) > WALKABLE) bad.push(`${l.name} on a slope`); } return bad; }, `${LANDMARKS.length} landmarks stand on a floor`),
+    test('elevation', () => { const bad: string[] = []; for (let i = 0; i < 1500; i++) { const p = point(i), h = groundHeight(p.x, p.z); if (!Number.isFinite(h) || h < -130 || h > 1100) bad.push(`${h} at ${p.x.toFixed(0)},${p.z.toFixed(0)}`); if (Math.abs(supportAt(p.x, walkHeight(p.x, p.z) + 0.2, p.z).y - walkHeight(p.x, p.z)) > 0.01) bad.push(`floor differs at ${p.x.toFixed(0)},${p.z.toFixed(0)}`); } return bad; }, '1500 samples in range'),
     test('caves', () => { const bad: string[] = []; for (const c of caves) for (const n of c.nodes.slice(1)) { const s = supportAt(n.x, n.y + 0.5, n.z), roof = groundHeight(n.x, n.z); if (s.layer !== 'underground') bad.push(`${c.def.name} has no floor at ${n.x.toFixed(0)},${n.z.toFixed(0)}`); else if (roof < s.ceiling) bad.push(`${c.def.name} breaks the surface by ${(s.ceiling - roof).toFixed(1)} m`); } return bad; }, `${caves.length} caves with floor and roof`),
   ];
 }

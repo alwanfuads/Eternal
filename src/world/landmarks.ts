@@ -33,7 +33,7 @@ const RAW: Raw[] = [
   ['EASTERN_VALLEY_001', 'Eastern Mountain Valley', '東山谷', 'settlement', [1250, -820], 'Crossroads between the town, the forest and the frost road.', { radius: 60, sight: 600, act: { kind: 'rest' } }],
   ['PORTAL_EAST_001', 'Crossroads Spirit Gate', '東谷門', 'portal', [1290, -780], 'Spirit gate of the eastern valley.', { act: portal }],
   ['NINE_HEAVENS_FALL_001', 'Nine Heavens Falls', '九天瀑', 'nature', [-420, -1540], 'The Jade Dragon River drops seventy metres in one breath.', { radius: 90, sight: 900 }],
-  ['JADE_GORGE_FALL_001', 'Jade Gorge Falls', '玉峽瀑', 'nature', [372, 1440], 'Where the river leaves the mountains.', { radius: 70, sight: 600 }],
+  ['JADE_GORGE_FALL_001', 'Jade Gorge Falls', '玉峽瀑', 'nature', [372, 1450], 'Where the river leaves the mountains.', { radius: 70, sight: 600 }],
   ['THOUSAND_SWORDS_001', 'Cave of a Thousand Swords', '萬劍窟', 'dungeon', { cave: 'sword' }, 'Every blade here was given up willingly.', { radius: 26, sight: 0, act: lore('Blades stand in the floor like reeds. One slot is empty, and it is your width.') }],
   ['CLOUDSTEP_ISLE_001', 'Cloudstep Isle', '步雲島', 'sky', { sky: 'cloudstep' }, 'First of the floating mountains. Jade discs climb to it from the south.', { radius: 50, sight: 1500 }],
   ['WHITE_CRANE_ISLE_001', 'White Crane Isle', '白鶴島', 'sky', { sky: 'crane' }, 'Cranes rest here between seasons.', { radius: 70, sight: 1700 }],

@@ -35,6 +35,9 @@ void main(){ vec3 ray = normalize(vAirRay); float dist = length(vAirRay), depth 
  float th = vn(vec2(dot(p, vec2(-v.y, v.x) / max(length(v), .01)) * 2.3, vW.y * .16 + uTime * 2.6)) * .6 + vn(vec2(dot(p, vec2(-v.y, v.x) / max(length(v), .01)) * 7., vW.y * .5 + uTime * 5.)) * .4; foam = mix(foam, .5 + .5 * th, fall);
  c = mix(c, vec3(.86, .93, .95) * (.2 + .8 * uSunColor.g / 2.9), clamp(foam, 0., 1.)); gl_FragColor = vec4(c, clamp(max(max(murk, fres), foam) * smoothstep(-.05, .25, depth + fall), 0., .97));
  #include <fog_fragment>
+  #ifdef SEA
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, airColor(normalize(vAirRay), fogColor), smoothstep(4000., 15000., length(vAirRay)));
+  #endif
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`;

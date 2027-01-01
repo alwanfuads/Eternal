@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' version '8.13.0' }
+
+def keystore = System.getenv('ANDROID_KEYSTORE')
+
+android {
+    namespace 'io.github.alwanfuads.eternalrealms'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.alwanfuads.eternalrealms'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "0.1.$versionCode"
+    }
+    // the web build is the app
+    sourceSets.main.assets.srcDirs = ['../../dist']
+    androidResources { noCompress 'glb', 'webp', 'ktx2', 'bin', 'wasm' }
+    signingConfigs {
+        if (keystore) release {
+            storeFile file(keystore)
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_KEY_ALIAS')
+            keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes { release { signingConfig keystore ? signingConfigs.release : signingConfigs.debug } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

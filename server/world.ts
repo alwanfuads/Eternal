@@ -5,7 +5,7 @@ import { PLAY_HALF } from '../src/world/constants.ts';
 import { worldToChunk } from '../src/world/coords.ts';
 import { Discovery, type SavedDiscovery } from '../src/world/discovery.ts';
 import { landmarkById, LANDMARKS } from '../src/world/landmarks.ts';
-import { rejectMove } from '../src/world/movement.ts';
+import { MAX_RISE, MAX_SPEED, rejectMove, type Mode } from '../src/world/movement.ts';
 import { supportAt, walkHeight } from '../src/world/query.ts';
 import { chunkSpawns, type Entity } from '../src/world/spawns.ts';
 
@@ -42,7 +42,9 @@ export class World {
       if (!num(m.x) || !num(m.y) || !num(m.z) || !num(m.h) || !MODES.includes(m.mode) || !MOVES.includes(m.mv)) return this.fix(p, 'malformed');
       // time that has really passed, saved up for at most two seconds
       p.budget = Math.min(2, p.budget + (t - p.last)); p.last = t; const why = rejectMove(p.at, m, p.budget); if (why) return this.fix(p, why);
-      const d = Math.hypot(m.x - p.at.x, m.z - p.at.z), top = { foot: 7, ride: 14, fly: 60 }; p.budget = Math.max(0, p.budget - Math.max(0, d - 0.3) / Math.max(top[m.mode], top[p.at.mode]));
+      // every metre costs time; a small debt is allowed for uneven clocks, a growing one is not
+      const d = Math.hypot(m.x - p.at.x, m.z - p.at.z), best = (t: Record<Mode, number>) => Math.max(t[m.mode], t[p.at.mode]) * 1.08, cost = Math.max(d / best(MAX_SPEED), (m.y - p.at.y - d * 1.3) / best(MAX_RISE));
+      if (p.budget - cost < -0.25) return this.fix(p, 'too fast'); p.budget -= Math.max(0, cost);
       p.at = { x: m.x, y: m.y, z: m.z, h: m.h, mode: m.mode, mv: m.mv }; p.dirty = true; this.place(p); if (t - p.visited > 0.4) { p.visited = t; this.look(p); }
     } else if (m.t === 'portal') {
       const to = landmarkById.get(String(m.to)), from = LANDMARKS.find((l) => l.category === 'portal' && Math.hypot(l.x - p.at.x, l.y - p.at.y, l.z - p.at.z) < l.radius + 6);
@@ -58,7 +60,7 @@ export class World {
   }
   private resource(id: string): Entity | undefined { const k = /^r(-?\d{1,3})_(-?\d{1,3})$/.exec(id); return k ? chunkSpawns(Number(k[1]), Number(k[2])).find((e) => e.id === id) : undefined; }
   private move(p: Player, x: number, y: number, z: number, reason: string) { p.at = { ...p.at, x, y, z, mv: 'idle' }; p.budget = 1; p.dirty = true; this.place(p); this.look(p); p.send({ t: 'fix', epoch: ++p.epoch, x, y, z, reason }); }
-  private fix(p: Player, reason: string) { p.faults++; p.budget = 0.5; p.send({ t: 'fix', epoch: ++p.epoch, x: p.at.x, y: p.at.y, z: p.at.z, reason }); }
+  private fix(p: Player, reason: string) { p.faults++; p.budget = Math.min(p.budget, 0.3); p.send({ t: 'fix', epoch: ++p.epoch, x: p.at.x, y: p.at.y, z: p.at.z, reason }); }
   /** exploration counts only from positions that passed the check above */
   private look(p: Player) { const a = p.at, d = p.known.visit(a.x, a.y, a.z, supportAt(a.x, a.y, a.z).layer); if (d) { p.dirty = true; p.send({ t: 'found', d }); } }
 

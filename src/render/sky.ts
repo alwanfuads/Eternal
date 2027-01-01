@@ -50,7 +50,7 @@ export class Sky {
     this.night = THREE.MathUtils.lerp(a.power < 0.6 ? 1 : 0, b.power < 0.6 ? 1 : 0, k); this.cave += (Number(inside) - this.cave) * (1 - Math.exp(-dt * 3)); const c = 1 - this.cave, power = THREE.MathUtils.lerp(a.power, b.power, k);
     this.sun.color.copy(a.sun).lerp(b.sun, k).multiply(air.sun); this.sun.intensity = power * c; this.zenith.copy(a.top).lerp(b.top, k); this.horizon.copy(a.low).lerp(b.low, k);
     const bright = 1 - this.night * 0.82; this.horizon.lerp(_c.copy(air.fog).multiplyScalar(bright), 0.42);
-    const f = THREE.MathUtils.lerp(a.fill, b.fill, k); this.fill.color.copy(this.zenith).lerp(_c.set(0xffffff), 0.45); this.fill.groundColor.copy(this.horizon).multiplyScalar(0.45); this.fill.intensity = f * (this.env ? 1.05 : 1.9) * c + 0.55 * this.cave; scene.environmentIntensity = 0.55 * f * c + 0.02;
+    const f = THREE.MathUtils.lerp(a.fill, b.fill, k); this.fill.color.copy(this.zenith).lerp(_c.set(0xffffff), 0.45); this.fill.groundColor.copy(this.horizon).multiplyScalar(0.45); this.fill.intensity = f * (this.env ? 1.05 : 1.9) * c + 0.95 * this.cave; scene.environmentIntensity = 0.55 * f * c + 0.02;
     this.fog.color.copy(this.horizon).multiplyScalar(Math.max(0.03, c)); this.fog.density = THREE.MathUtils.lerp(0.000052 * air.density, 0.006, this.cave);
     Object.assign(AIR.uAirSun.value, { x: d.x, y: d.y, z: d.z, w: c * (day ? 1 : 0.25) }); const g = this.sun.color; Object.assign(AIR.uAirGlow.value, { x: g.r * 1.05, y: g.g * 1.0, z: g.b * 0.95, w: air.density * c * (1 + 0.9 * THREE.MathUtils.smoothstep(Math.abs(t - 7), 3, 0)) });
     const m = AIR.uAirMist.value; m.x += (Math.min(ground, y) - 30 - m.x) * (1 - Math.exp(-dt * 0.25)); m.y = 85; m.z = G.uTime.value; m.w = this.cave;
