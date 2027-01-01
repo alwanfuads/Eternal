@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { World, START, type Saved } from '../server/world.ts';
 import { PROTOCOL, type FromServer, type Place } from '../src/net/protocol.ts';
-import { groundHeight } from '../src/world/elevation.ts';
+import { fluidAt, groundHeight } from '../src/world/elevation.ts';
 import { landmarkById } from '../src/world/landmarks.ts';
 import { walkHeight } from '../src/world/query.ts';
 
@@ -27,3 +27,6 @@ test('exploration is decided by the server and survives a new session', () => {
 test('gates lead only to gates that were reached', () => { const s = setup(), a = s.join(); s.w.handle(a.p, { t: 'portal', to: 'LANDMARK_PORTAL_FROST_001' }); assert.ok(a.last('error')); assert.ok(Math.abs(a.p.at.z - z) < 1); a.p.known.reached.add('LANDMARK_PORTAL_FROST_001'); s.w.handle(a.p, { t: 'portal', to: 'LANDMARK_PORTAL_FROST_001' }); assert.ok(a.p.at.z < -4000); assert.equal(a.last('fix')!.epoch, 1); });
 test('players see only who is near', () => { const s = setup(true), a = s.join(undefined, 'Ann'), b = s.join(undefined, '<b>Ben</b>'); s.w.tick(); assert.equal(a.last('who')?.name, 'bBenb'); assert.equal(a.last('snap')?.p.length, 1); s.w.handle(b.p, { t: 'teleport', x: -4000, y: 200, z: 1500 }); s.w.tick(); assert.equal(a.last('gone')?.id, b.p.id); const n = a.got.length; s.w.tick(); assert.equal(a.got.length, n); });
 test('many small steps do not add up to speed', () => { const s = setup(), a = s.join(); for (let i = 1; i <= 150; i++) { s.wait(0.04); a.move(a.p.at.x - 0.55, z); } assert.equal(a.last('fix')?.reason, 'too fast'); assert.ok(x - a.p.at.x < 7 * 1.1 * 6 + 12); const b = s.join(); for (let i = 1; i <= 50; i++) { s.wait(0.04); b.move(x, z, { y: b.p.at.y + 1.5, mv: 'jump' }); } assert.ok(b.last('fix')); });
+test('rescue works only in danger and leads to dry ground', () => {
+  const s = setup(true), a = s.join(), e = { x: 4560, z: 3080 }; s.w.handle(a.p, { t: 'rescue' }); assert.equal(a.last('fix'), undefined); const f = fluidAt(e.x, e.z)!; assert.equal(f.fluid, 'lava'); s.w.handle(a.p, { t: 'teleport', x: e.x, y: f.level + 1, z: e.z }); s.w.handle(a.p, { t: 'rescue' }); assert.equal(a.last('fix')!.reason, 'Rescued'); assert.equal(fluidAt(a.p.at.x, a.p.at.z), undefined);
+});

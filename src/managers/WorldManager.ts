@@ -151,7 +151,7 @@ export class WorldManager {
   step(dt: number) {
     const p = this.player, at = p.position, { look, rig, sky } = this; G.uTime.value += dt;
     // long frames are split, so that nobody falls through a ledge
-    const m = this.input.read(), n = Math.ceil(dt / 0.034); let jumped = false, landed = false; if (this.playing) for (let i = 0; i < n; i++) { p.update(dt / n, m, rig.heading, rig.pitch); jumped ||= p.jumped; landed ||= p.landed; } if (p.rescued) { toast(p.rescued, true); p.rescued = ''; this.bus.emit('teleported', at); }
+    const m = this.input.read(), n = Math.ceil(dt / 0.034); let jumped = false, landed = false; if (this.playing) for (let i = 0; i < n; i++) { p.update(dt / n, m, rig.heading, rig.pitch); jumped ||= p.jumped; landed ||= p.landed; } if (p.rescued) { toast(p.rescued, true); p.rescued = ''; this.net?.rescue(); this.bus.emit('teleported', at); }
     this.coords.follow(at.x, at.z); const speed = Math.hypot(p.velocity.x, p.velocity.z), a = this.avatar; if (a) { a.root.position.set(at.x, at.y, at.z); a.root.rotation.y = p.yaw; a.root.visible = !rig.inside; a.update(dt, p.mode, p.movement, speed, p.velocity.y, jumped, landed); }
     if (!this.playing) { rig.heading += dt * 2.2; rig.pitch = -9; rig.distance = 9; } rig.update(dt, p, this.coords); look.update(); this.direction.update(); this.position.update(dt); this.nav.update(dt); this.region.update(dt, at.x, at.z); this.mapping.update(dt);
     const eye = this.camera.position, wx = eye.x + this.coords.origin.x, wz = eye.z + this.coords.origin.z, open = !this.map.isOpen; this.net?.update(dt, { ...at, h: this.direction.state.facing, mode: p.mode, mv: p.movement }); this.friends(dt);

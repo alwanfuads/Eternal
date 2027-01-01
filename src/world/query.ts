@@ -1,7 +1,7 @@
 /** What is under, above and around a 3D point. Positions that share X and Z but not Y stay apart here. */
-import { SKY_LIMIT, type Layer } from './constants.ts';
+import { PLAY_HALF, SKY_LIMIT, type Layer } from './constants.ts';
 import { C, caveSpace } from './caves.ts';
-import { fluidAt, groundHeight, regionIndex } from './elevation.ts';
+import { fluidAt, groundHeight, groundSlope, regionIndex } from './elevation.ts';
 import type { Fluid } from './geography.ts';
 import { REGIONS, ZONES, type Region } from './geography.ts';
 import { eachPlatform } from './platforms.ts';
@@ -65,3 +65,11 @@ export function biomeAt(x: number, y: number, z: number): Biome {
   if (region === 'celestial') return { name: h > 620 ? 'Alpine Snow' : h > 400 ? 'Pine Ridge' : 'Bamboo Valley' };
   return { name: { forest: 'Spirit Woods', heart: h > 260 ? 'Wing Mountains' : 'Blossom Meadow', frozen: h > 620 ? 'Ice Peaks' : 'Glacier', desert: h > 190 ? 'Sandstone Mesa' : 'Dune Sea', fire: h > 420 ? 'Volcanic Slopes' : 'Ash Plain' }[region] };
 }
+
+/** closest dry, level ground: where the world puts somebody who fell into lava. Client and server get the same answer. */
+export function safeSpot(x: number, z: number): { x: number; y: number; z: number } {
+  for (let r = 0; r < 900; r += 6) for (let k = 0; k < (r ? 16 : 1); k++) { const px = x + Math.sin(k * 0.3927) * r, pz = z - Math.cos(k * 0.3927) * r; if (Math.abs(px) > PLAY_HALF || Math.abs(pz) > PLAY_HALF || fluidAt(px, pz) || groundHeight(px, pz) < 1 || groundSlope(px, pz) > 0.8) continue; return { x: px, y: walkHeight(px, pz), z: pz }; }
+  return { x: 0, y: walkHeight(0, 0), z: 0 };
+}
+/** may somebody at this point ask to be rescued? */
+export function inDanger(x: number, y: number, z: number, slack = 0.25): boolean { const f = fluidAt(x, z); return y < -85 || (f?.fluid === 'lava' && y < f.level + slack); }

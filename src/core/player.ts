@@ -5,7 +5,7 @@ import { headingToYaw } from '../world/coords.ts';
 import { fluidAt, groundHeight } from '../world/elevation.ts';
 import type { Mode } from '../world/movement.ts';
 import { SPEED, WALKABLE } from '../world/path.ts';
-import { supportAt, walkHeight } from '../world/query.ts';
+import { inDanger, safeSpot, supportAt, walkHeight } from '../world/query.ts';
 
 export interface MoveInput { /** right, -1..1 */ x: number; /** forward, -1..1 */ y: number; run: boolean; jump: boolean; down: boolean }
 /** pushes a body out of solid things */
@@ -23,14 +23,14 @@ export class Player {
   grounded = true;
   /** set for one frame */ jumped = false; landed = false;
   /** why the body was moved away from danger, read and cleared by the game */ rescued = '';
-  private safe: Vec3 = { x: 0, y: 0, z: 0 }; private safeClock = 0; private coyote = 0;
+  private coyote = 0;
   obstacles?: Obstacles;
 
   /** `y` chooses between floors above one another; without it the open ground is used */
   place(x: number, z: number, y?: number, heading?: number) {
     const p = this.position; p.x = x; p.z = z; p.y = y ?? walkHeight(x, z); const s = supportAt(x, p.y + 0.3, z);
     if (this.mode !== 'fly' || p.y < s.y) p.y = Math.abs(p.y - s.y) < 4 || p.y < s.y ? s.y : p.y;
-    this.floor = s.y; this.layer = s.layer; this.velocity.x = this.velocity.y = this.velocity.z = 0; this.grounded = p.y - s.y < 0.1; Object.assign(this.safe, p);
+    this.floor = s.y; this.layer = s.layer; this.velocity.x = this.velocity.y = this.velocity.z = 0; this.grounded = p.y - s.y < 0.1;
     if (heading !== undefined) this.yaw = headingToYaw(heading);
   }
 
@@ -74,16 +74,11 @@ export class Player {
     else if (p.y > s.y + 0.02) this.grounded = false;
     if (fly && p.y > SKY_LIMIT) { p.y = SKY_LIMIT; v.y = Math.min(0, v.y); }
 
-    const f = fluidAt(p.x, p.z);
-    if (f?.fluid === 'lava' && p.y < f.level + 0.25 && this.layer === 'surface') this.rescue('The lava throws you back. Cross it in flight or over a bridge.');
-    else if (p.y < -90) this.rescue('You fell out of the world and were set back.');
-    else if (this.grounded && !f && (this.safeClock += dt) > 0.6) { this.safeClock = 0; Object.assign(this.safe, p); }
+    if (this.layer === 'surface' && inDanger(p.x, p.y, p.z)) { const q = safeSpot(p.x, p.z), low = p.y < -85; this.place(q.x, q.z, q.y); this.rescued = low ? 'You fell out of the world and were set back.' : 'The lava throws you back. Cross it in flight or over a bridge.'; }
 
     const go = Math.hypot(v.x, v.z);
     this.movement = fly ? 'fly' : deep ? 'swim' : climbing ? 'climb' : !this.grounded ? (v.y > 0 ? 'jump' : 'fall') : this.mode === 'ride' ? 'ride' : go < 0.25 ? 'idle' : go > 4.9 ? 'run' : 'walk';
   }
-
-  private rescue(why: string) { this.place(this.safe.x, this.safe.z, this.safe.y); this.rescued = why; }
 
   private step(dx: number, dz: number) {
     const p = this.position, x = p.x, z = p.z;

@@ -6,7 +6,7 @@ import { worldToChunk } from '../src/world/coords.ts';
 import { Discovery, type SavedDiscovery } from '../src/world/discovery.ts';
 import { landmarkById, LANDMARKS } from '../src/world/landmarks.ts';
 import { MAX_RISE, MAX_SPEED, rejectMove, type Mode } from '../src/world/movement.ts';
-import { supportAt, walkHeight } from '../src/world/query.ts';
+import { inDanger, safeSpot, supportAt, walkHeight } from '../src/world/query.ts';
 import { chunkSpawns, type Entity } from '../src/world/spawns.ts';
 
 export interface Saved { name: string; hero: string; at: Place; discovery: SavedDiscovery }
@@ -50,6 +50,9 @@ export class World {
       const to = landmarkById.get(String(m.to)), from = LANDMARKS.find((l) => l.category === 'portal' && Math.hypot(l.x - p.at.x, l.y - p.at.y, l.z - p.at.z) < l.radius + 6);
       if (!from || !to || to.category !== 'portal' || !p.known.reached.has(to.id)) return p.send({ t: 'error', reason: 'This gate does not answer you yet.' });
       const x = to.x + 5, z = to.z + 9; this.move(p, x, supportAt(x, to.y + 3, z).y, z, to.name);
+    } else if (m.t === 'rescue') {
+      // the last report may be a few metres above the lava
+      if (inDanger(p.at.x, p.at.y, p.at.z, 12)) { const q = safeSpot(p.at.x, p.at.z); this.move(p, q.x, q.y, q.z, 'Rescued'); }
     } else if (m.t === 'take') {
       const e = this.resource(String(m.id)); if (!e || t - (this.taken.get(e.id) ?? -1e9) < REGROW || Math.hypot(e.x - p.at.x, e.z - p.at.z, walkHeight(e.x, e.z) - p.at.y) > 7) return;
       this.taken.set(e.id, t); for (const q of this.players.values()) if (q === p || Math.hypot(q.at.x - e.x, q.at.z - e.z) < INTEREST) q.send({ t: 'taken', id: e.id, by: p.id });

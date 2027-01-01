@@ -13,7 +13,7 @@ export type FromClient =
   | { t: 'hello'; v: number; token?: string; name: string; hero: string }
   /** `epoch`: number of the last correction seen; moves made before it are ignored */
   | ({ t: 'move'; epoch: number } & Place)
-  | { t: 'portal'; to: string } | { t: 'take'; id: string } | { t: 'teleport'; x: number; y: number; z: number };
+  | { t: 'portal'; to: string } | { t: 'take'; id: string } /** fell into lava */ | { t: 'rescue' } | { t: 'teleport'; x: number; y: number; z: number };
 export interface Shot extends Place { id: string }
 export type FromServer =
   | { t: 'welcome'; id: string; token: string; time: number; at: Place; epoch: number; discovery: SavedDiscovery; dev: boolean; taken: string[] }

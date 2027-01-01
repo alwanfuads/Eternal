@@ -53,6 +53,7 @@ export class Net {
     }
   }
   portal(to: string) { this.send({ t: 'portal', to }); }
+  rescue() { this.send({ t: 'rescue' }); }
   take(id: string) { this.send({ t: 'take', id }); }
   teleport(p: { x: number; y: number; z: number }) { this.send({ t: 'teleport', ...p }); }
 }
