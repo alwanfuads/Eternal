@@ -55,6 +55,14 @@ export class ChunkManager implements Obstacles {
 
   addSolids(list: Solid[]) { for (const s of list) { const R = Math.hypot(s.r, s.hz ?? 0), a = worldToChunk(s.x - R, s.z - R), b = worldToChunk(s.x + R, s.z + R); for (let j = a.cz; j <= b.cz; j++) for (let i = a.cx; i <= b.cx; i++) { const k = chunkId(i, j), l = this.built.get(k); if (l) l.push(s); else this.built.set(k, [s]); } } }
 
+  /** every building footprint inside a rectangle, for the map */
+  footprints(x0: number, z0: number, x1: number, z1: number): Set<Solid> { const out = new Set<Solid>(), a = worldToChunk(x0, z0), b = worldToChunk(x1, z1); for (let j = a.cz; j <= b.cz; j++) for (let i = a.cx; i <= b.cx; i++) this.built.get(chunkId(i, j))?.forEach((s) => out.add(s)); return out; }
+  /** is the point inside a building? */
+  blocked(x: number, y: number, z: number): boolean {
+    for (const s of this.built.get(worldToChunk(x, z).id) ?? []) { if (y > s.y1 || y < s.y0) continue; const dx = x - s.x, dz = z - s.z; if (s.hz === undefined) { if (Math.hypot(dx, dz) < s.r) return true; continue; } const c = Math.cos(s.yaw!), q = Math.sin(s.yaw!); if (Math.abs(dx * c - dz * q) < s.r && Math.abs(dx * q + dz * c) < s.hz) return true; }
+    return false;
+  }
+
   resolve(p: Vec3, radius: number): boolean {
     let hit = false; const { cx, cz, lx, lz } = worldToChunk(p.x, p.z);
     const test = (s: Solid) => {

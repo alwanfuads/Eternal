@@ -38,6 +38,9 @@ export class TerrainManager {
   get loading() { return this.pool.pending; }
   get loaded() { return this.live.size; }
 
+  /** is the ground at this point already drawn at full detail? */
+  readyAt(x: number, z: number) { let l = this.roots; for (;;) { const t = l.find((k) => x >= k.x && z >= k.z && x < k.x + k.size && z < k.z + k.size); if (!t) return true; if (t.level === 0) return t.state === 'ready'; if (!t.kids) return false; l = t.kids; } }
+
   private dist(t: Tile) { const e = this.eye, dx = Math.max(t.x - e.x, 0, e.x - t.x - t.size), dz = Math.max(t.z - e.z, 0, e.z - t.z - t.size), dy = Math.max(0, e.y - t.max, t.min - e.y); return Math.hypot(dx, dz, dy * 0.8); }
 
   update(x: number, y: number, z: number) {

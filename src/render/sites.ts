@@ -104,6 +104,9 @@ export class Sites {
     const m = new THREE.Mesh(mergeGeometries(g.map((q) => q.toNonIndexed()))!, new THREE.MeshStandardMaterial({ color: 0xa5d8f2, emissive: 0x2f7fb8, emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.15, flatShading: true })); m.castShadow = true; this.root.add(m);
   }
 
+  /** number of places close to the point whose buildings are still on their way */
+  waiting(x: number, z: number, reach = 500) { return this.sites.filter((s) => s.state === 'loading' && Math.hypot(s.x - x, s.z - z) < reach).length; }
+
   private async load(s: Site) {
     s.state = 'loading'; const by = new Map<string, THREE.BufferGeometry[]>(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     try { for (const [model, dx, dz, yaw = 0, k = 1, lift = 0] of s.puts) { const parts = await this.a.parts(`models/architecture/${model}`), x = s.x + dx, z = s.z + dz; m.compose(new THREE.Vector3(dx, (FLOATING.has(s.id) ? s.y : walkHeight(x, z)) + lift, dz), q.setFromAxisAngle(up, yaw), new THREE.Vector3(k, k, k)); for (const [n, g] of parts) { const flat = g.index ? g : g; (by.get(n) ?? by.set(n, []).get(n)!).push(flat.applyMatrix4(m)); } } } catch (e) { console.warn('site', s.id, e); s.state = 'here'; return; }

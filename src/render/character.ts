@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { Movement } from '../managers/PlayerPositionTracker.ts';
 import type { Assets } from './assets.ts';
+import { dress } from './garment.ts';
 
 export const HEROES = ['elf', 'phoenix'] as const;
 export type Hero = (typeof HEROES)[number];
+const ROBE: Record<Hero, [cloth: number, trim: number]> = { elf: [0x2c5a49, 0xb48a3c], phoenix: [0x6d1a1c, 0xc9973f] };
 type Clip = 'idle' | 'walk' | 'run' | 'jump' | 'fall' | 'land';
 const CLIPS: Clip[] = ['idle', 'walk', 'run', 'jump', 'fall', 'land'];
 /** speed at which the feet do not slide */
@@ -15,7 +17,7 @@ export interface Pose { movement: Movement; speed: number; /** climb rate */ vy:
 export class Character {
   readonly root = new THREE.Group(); private body = new THREE.Group(); private mixer: THREE.AnimationMixer; private act = {} as Record<Clip, THREE.AnimationAction>; private w: Record<Clip, number> = { idle: 1, walk: 0, run: 0, jump: 0, fall: 0, land: 0 }; private landing = 9; private tilt = 0; private legs: THREE.Object3D[][] = []; private time = Math.random() * 9;
 
-  static async load(a: Assets, name: Hero) { const g = await a.model(`heroes/${name}`); return new Character(clone(g.scene), g.animations); }
+  static async load(a: Assets, name: Hero) { const g = await a.model(`heroes/${name}`); if (!g.scene.userData.dressed) { g.scene.userData.dressed = true; dress(g.scene, ...ROBE[name]); } return new Character(clone(g.scene), g.animations); }
   private constructor(model: THREE.Object3D, clips: THREE.AnimationClip[]) {
     this.root.add(this.body); this.body.add(model); this.mixer = new THREE.AnimationMixer(model);
     model.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; const m = o.material as THREE.MeshStandardMaterial; m.metalness = Math.min(m.metalness, 0.4); } });

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17201d">
+<title>Eternal Realms</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body class="booting">
+<canvas id="view" aria-label="Game world"></canvas>
+
+<div id="veil"></div>
+<div id="hud">
+  <button id="place" class="place" aria-label="Location details">
+    <span class="seal" id="han">天</span>
+    <span class="names"><b id="region"></b><span id="zone"></span><span id="coords" class="num"></span></span>
+  </button>
+  <div id="detail" class="paper detail" hidden></div>
+  <div id="compass"><canvas></canvas><div id="bearing" class="num"></div></div>
+  <div id="minimap"><canvas></canvas>
+    <div class="mini-tools"><button id="mini-mode" title="Minimap orientation (N)"></button><button id="mini-out" aria-label="Minimap: show more">−</button><button id="mini-in" aria-label="Minimap: closer">+</button></div>
+    <div class="mini-tools"><button id="open-map">Map</button><button id="open-menu">Menu</button></div>
+  </div>
+  <div id="target" class="paper" hidden></div>
+  <div id="stick"><i></i></div>
+  <div id="actions">
+    <button id="a-use" class="use" hidden></button>
+    <button id="a-down" data-hold="down" hidden>Down</button><button id="a-fly">Fly</button><button id="a-ride">Ride</button>
+    <button id="a-run">Run</button><button id="a-jump" data-hold="jump" class="big">Jump</button>
+  </div>
+  <div id="title" aria-live="polite"></div>
+  <div id="tags"></div>
+</div>
+<div id="toasts" role="status"></div>
+<div id="talk" class="paper" hidden></div>
+<pre id="dev" hidden></pre>
+
+<section id="map" hidden aria-label="World map">
+  <canvas></canvas>
+  <header><div class="tabs" role="tablist"><button data-mode="global">World</button><button data-mode="regional">Region</button><button data-mode="local">Local</button><button data-mode="3d">3D</button></div><div class="tabs layers"><button data-layer="sky">Sky</button><button data-layer="surface">Surface</button><button data-layer="underground">Caves</button></div><button id="map-close" aria-label="Close map">Close</button></header>
+  <div class="map-tools"><button id="map-in" aria-label="Zoom in">+</button><button id="map-out" aria-label="Zoom out">−</button><button id="map-here">Me</button><button id="map-list">Places</button><button id="map-filter">Show</button></div>
+  <aside id="map-card" class="paper" hidden></aside>
+  <aside id="map-side" class="paper" hidden></aside>
+  <footer id="map-info" class="num"></footer>
+</section>
+
+<section id="menu" hidden><div class="paper sheet" id="menu-body"></div></section>
+
+<section id="boot">
+  <div class="boot-in"><h1><span>永恆界</span>Eternal Realms</h1>
+    <div id="progress"><i></i></div><p id="status">Unrolling the map</p>
+    <div id="choose" hidden><p>Who walks the realms?</p><div class="heroes"><button data-hero="elf"><b>Fenwillow</b><span>Elf of the Spirit Forest</span></button><button data-hero="phoenix"><b>Phoenix Dancer</b><span>Flame of Mount Zhurong</span></button></div><button id="start" class="seal-button">Enter the world</button></div>
+  </div>
+</section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

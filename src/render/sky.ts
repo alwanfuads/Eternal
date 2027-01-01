@@ -4,7 +4,7 @@ import type { Quality } from '../core/quality.ts';
 import { AIR, AIR_GLSL, G } from './air.ts';
 
 /** a day lasts this many seconds */
-const DAY = 1500;
+export const DAY = 1500;
 const C = (h: number) => new THREE.Color(h);
 const KEYS: { t: number; top: THREE.Color; low: THREE.Color; sun: THREE.Color; power: number; fill: number }[] = [
   { t: 0, top: C(0x0a1430), low: C(0x1c2b46), sun: C(0x9db8ff), power: 0.55, fill: 0.5 }, { t: 4.8, top: C(0x0f1c40), low: C(0x33415e), sun: C(0x9db8ff), power: 0.45, fill: 0.5 }, { t: 6.2, top: C(0x3e6391), low: C(0xe8a987), sun: C(0xffb070), power: 1.7, fill: 0.75 },
@@ -15,7 +15,7 @@ const KEYS: { t: number; top: THREE.Color; low: THREE.Color; sun: THREE.Color; p
 /** Time of day, sun, ambient light, haze and the dome. */
 export class Sky {
   time = 8.4; readonly sun = new THREE.DirectionalLight(0xffffff, 3); readonly fill = new THREE.HemisphereLight(0xffffff, 0x6b6a58, 1); readonly fog = new THREE.FogExp2(0xffffff, 0.00006); night = 0;
-  readonly horizon = new THREE.Color(); private dome: THREE.Mesh; private u; private q: Quality; private top = new THREE.Color(); private cave = 0; private env?: { pm: THREE.PMREMGenerator; rt?: THREE.WebGLRenderTarget; at: number; scene: THREE.Scene; r: THREE.WebGLRenderer };
+  readonly horizon = new THREE.Color(); private dome: THREE.Mesh; private u; private q: Quality; readonly zenith = new THREE.Color(); private cave = 0; private env?: { pm: THREE.PMREMGenerator; rt?: THREE.WebGLRenderTarget; at: number; scene: THREE.Scene; r: THREE.WebGLRenderer };
   readonly direction = new THREE.Vector3(0.4, 0.7, 0.3);
 
   constructor(scene: THREE.Scene, q: Quality, r: THREE.WebGLRenderer) {
@@ -23,7 +23,7 @@ export class Sky {
     if (q.shadow) { const s = this.sun.shadow; this.sun.castShadow = true; s.mapSize.setScalar(q.shadow); s.camera.near = 1; s.camera.far = 500; s.bias = -0.0006; s.normalBias = 0.06; const R = q.shadowRadius; Object.assign(s.camera, { left: -R, right: R, top: R, bottom: -R }); }
     this.u = { uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uNight: { value: 0 }, uTime: G.uTime, uClouds: { value: q.tier === 'low' ? 0 : 1 }, uDrift: { value: new THREE.Vector2() }, ...AIR };
     const m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false,
-      vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww; }',
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = p.xyww;\n#ifdef USE_REVERSED_DEPTH_BUFFER\n gl_Position.z = 0.;\n#endif\n }',
       fragmentShader: /* glsl */ `varying vec3 vD; uniform vec3 uTop, uLow; uniform float uNight, uTime, uClouds; uniform vec2 uDrift; ${AIR_GLSL}
         float h1(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.), f.x), f.y); }
@@ -48,13 +48,13 @@ export class Sky {
     // the sun rises in the east (+X), stands in the south (+Z) at noon and sets in the west
     const day = t > 5.4 && t < 19.3, w = day ? ((t - 5.4) / 13.9) * Math.PI : (((t + 24 - 19.3) % 24) / 10.1) * Math.PI, d = this.direction.set(Math.cos(w), Math.sin(w) * 0.92 + 0.06, 0.48).normalize();
     this.night = THREE.MathUtils.lerp(a.power < 0.6 ? 1 : 0, b.power < 0.6 ? 1 : 0, k); this.cave += (Number(inside) - this.cave) * (1 - Math.exp(-dt * 3)); const c = 1 - this.cave, power = THREE.MathUtils.lerp(a.power, b.power, k);
-    this.sun.color.copy(a.sun).lerp(b.sun, k).multiply(air.sun); this.sun.intensity = power * c; this.top.copy(a.top).lerp(b.top, k); this.horizon.copy(a.low).lerp(b.low, k);
+    this.sun.color.copy(a.sun).lerp(b.sun, k).multiply(air.sun); this.sun.intensity = power * c; this.zenith.copy(a.top).lerp(b.top, k); this.horizon.copy(a.low).lerp(b.low, k);
     const bright = 1 - this.night * 0.82; this.horizon.lerp(_c.copy(air.fog).multiplyScalar(bright), 0.42);
-    const f = THREE.MathUtils.lerp(a.fill, b.fill, k); this.fill.color.copy(this.top).lerp(_c.set(0xffffff), 0.45); this.fill.groundColor.copy(this.horizon).multiplyScalar(0.45); this.fill.intensity = f * (this.env ? 1.05 : 1.9) * c + 0.55 * this.cave; scene.environmentIntensity = 0.55 * f * c + 0.02;
+    const f = THREE.MathUtils.lerp(a.fill, b.fill, k); this.fill.color.copy(this.zenith).lerp(_c.set(0xffffff), 0.45); this.fill.groundColor.copy(this.horizon).multiplyScalar(0.45); this.fill.intensity = f * (this.env ? 1.05 : 1.9) * c + 0.55 * this.cave; scene.environmentIntensity = 0.55 * f * c + 0.02;
     this.fog.color.copy(this.horizon).multiplyScalar(Math.max(0.03, c)); this.fog.density = THREE.MathUtils.lerp(0.000052 * air.density, 0.006, this.cave);
     Object.assign(AIR.uAirSun.value, { x: d.x, y: d.y, z: d.z, w: c * (day ? 1 : 0.25) }); const g = this.sun.color; Object.assign(AIR.uAirGlow.value, { x: g.r * 1.05, y: g.g * 1.0, z: g.b * 0.95, w: air.density * c * (1 + 0.9 * THREE.MathUtils.smoothstep(Math.abs(t - 7), 3, 0)) });
     const m = AIR.uAirMist.value; m.x += (Math.min(ground, y) - 30 - m.x) * (1 - Math.exp(-dt * 0.25)); m.y = 85; m.z = G.uTime.value; m.w = this.cave;
-    this.u.uTop.value.copy(this.top); this.u.uLow.value.copy(this.horizon); this.u.uNight.value = this.night; this.u.uDrift.value.x += dt * 0.004;
+    this.u.uTop.value.copy(this.zenith); this.u.uLow.value.copy(this.horizon); this.u.uNight.value = this.night; this.u.uDrift.value.x += dt * 0.004;
     // shadow texels must not crawl when the player walks
     const R = this.q.shadowRadius, s = this.q.shadow ? (R * 2) / this.q.shadow : 1; _v.copy(render); _q.setFromUnitVectors(_z, d); _v.applyQuaternion(_i.copy(_q).invert()); _v.x = Math.round(_v.x / s) * s; _v.y = Math.round(_v.y / s) * s; _v.applyQuaternion(_q);
     this.sun.target.position.copy(_v); this.sun.position.copy(_v).addScaledVector(d, 240); this.sun.target.updateMatrixWorld();
